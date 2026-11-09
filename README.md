@@ -1,3 +1,16 @@
+## Looking for a better desktop experience?
+
+**Meet [DenucziTV](https://denuczi.github.io/DenucziTV/)** — the newer, faster, and more complete alternative to Xtream Media Explorer.
+
+Built with **Flutter and compiled to native code**, DenucziTV offers a smooth desktop experience without Electron, Node.js, or complicated setup.
+
+Available for **Windows 10/11 and Linux**, with additional features including movie, episode, and full-season downloads.
+
+**[Download DenucziTV](https://denuczi.github.io/DenucziTV/)** · **[GitHub Repository](https://github.com/denuczi/DenucziTV)**
+
+---
+
+
 # Xtream Media Explorer
 
 Local web client for exploring Xtream Codes accounts — live TV, movies and series through a modern interface.
