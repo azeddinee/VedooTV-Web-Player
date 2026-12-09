@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, ArrowRight, Download, Loader2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { usePlayerStore } from '../../stores/player-store';
@@ -20,8 +20,8 @@ function ModalSurface(): ReactNode {
   const close = usePlayerStore((state) => state.close);
   const open = usePlayerStore((state) => state.open);
   const connectionId = useConnectionStore((state) => state.connectionId);
-  const continueWatching = useLibraryStore((state) => state.continueWatching);
   const saveProgress = useLibraryStore((state) => state.saveProgress);
+  const resumeRef = useRef<{ key: string; time: number }>({ key: '', time: 0 });
 
   const [targets, setTargets] = useState<TargetsLoadable>({ status: 'loading', data: null });
   const [movie, setMovie] = useState<Loadable<VodDetail>>({ status: 'idle', data: null });
@@ -77,7 +77,13 @@ function ModalSurface(): ReactNode {
 
   if (target === null) return null;
   const activeChannelId = target.id;
-
+  const resumeKey = `${target.catalogType}:${target.id}`;
+  if (resumeRef.current.key !== resumeKey) {
+    resumeRef.current = {
+      key: resumeKey,
+      time: useLibraryStore.getState().continueWatching.find((item) => item.key === resumeKey)?.currentTime ?? 0,
+    };
+  }
   async function playCatchup(program: EpgProgram): Promise<void> {
     if (connectionId === null || program.start === null || program.end === null) return;
     const startDate = new Date(program.start);
@@ -139,7 +145,7 @@ function ModalSurface(): ReactNode {
           src={replay?.channelId === target.id ? replay.proxyUrl : targets.data.proxyUrl}
           extension={replay?.channelId === target.id ? replay.extension : targets.data.extension}
           isLive={replay?.channelId !== target.id && targets.data.kind === 'live'}
-          startAt={target.kind === 'channel' || replay?.channelId === target.id ? 0 : continueWatching.find((item) => item.key === target.catalogType + ':' + target.id)?.currentTime ?? 0}
+          startAt={target.kind === 'channel' || replay?.channelId === target.id ? 0 : resumeRef.current.time}
           onProgress={(currentTime, duration) => { if (target.kind !== 'channel' && replay?.channelId !== target.id) saveProgress({ id: target.id, catalogType: target.catalogType, kind: target.kind === 'episode' ? 'episode' : 'movie', name: target.name, image: null, currentTime, duration: Number.isFinite(duration) ? duration : 0 }); }}
         />
       )}
