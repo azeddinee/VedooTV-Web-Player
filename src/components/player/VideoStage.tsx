@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { AlertTriangle, Captions, Pause, Play, RotateCcw, RotateCw } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, RotateCw, Settings } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { usePlayback, type PlaybackErrorCode } from './usePlayback';
 
@@ -25,6 +25,8 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
   const [canSeek, setCanSeek] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<'root' | 'subtitles' | 'audio'>('root');
   const controlsHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const {
     phase,
@@ -38,7 +40,6 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
     activeSubtitleTrack,
     subtitlesEnabled,
     selectSubtitleTrack,
-    toggleSubtitles,
   } = usePlayback({ videoRef, src, extension, isLive });
 
   useEffect(() => {
@@ -134,6 +135,12 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
     if (controlsHideTimer.current) clearTimeout(controlsHideTimer.current);
   }, []);
 
+  useEffect(() => {
+    if (!settingsOpen) return;
+    if (controlsHideTimer.current) clearTimeout(controlsHideTimer.current);
+    setControlsVisible(true);
+  }, [settingsOpen]);
+
   const hideControls = () => {
     if (controlsHideTimer.current) clearTimeout(controlsHideTimer.current);
     setControlsVisible(false);
@@ -163,26 +170,61 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
           {phase === 'loading' && <span className="inline-flex items-center rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white/70">{t.playback.loading}</span>}
         </div>
 
-        <div className="pointer-events-auto flex max-w-[75%] flex-wrap items-center justify-end gap-1.5">
-          {subtitleTracks.length > 0 && (
-            <div className="flex items-center gap-1.5">
-              <button type="button" onClick={toggleSubtitles} aria-label={t.playback.toggleSubtitles} aria-pressed={subtitlesEnabled} className={`${controlClass} ${subtitlesEnabled ? 'border-accent/70 text-accent' : ''}`}>
-                <Captions className="h-4 w-4" aria-hidden />
-                <span>CC</span>
-              </button>
-              <select aria-label={t.playback.subtitles} value={activeSubtitleTrack} onChange={(event) => selectSubtitleTrack(Number(event.target.value))} className="max-w-[9rem] rounded-md border border-white/15 bg-black/75 px-2 py-1.5 text-xs text-white outline-none">
-                <option value={-1}>{t.playback.subtitlesOff}</option>
-                {subtitleTracks.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}
-              </select>
+        <div className="pointer-events-auto relative flex items-center justify-end">
+          {true && (
+            <button type="button" onClick={() => { setSettingsOpen((open) => !open); setSettingsSection('root'); revealControls(); }} aria-label="Playback settings" aria-expanded={settingsOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition hover:bg-black/80">
+              <Settings className="h-5 w-5" aria-hidden />
+            </button>
+          )}
+          {settingsOpen && (
+            <div className="absolute right-0 top-12 z-40 w-64 overflow-hidden rounded-xl border border-white/10 bg-[#181818]/95 p-1.5 text-white shadow-2xl backdrop-blur-xl">
+              {settingsSection === 'root' ? (
+                <div className="space-y-0.5">
+                  {subtitleTracks.length > 0 && (
+                    <button type="button" onClick={() => setSettingsSection('subtitles')} className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm transition hover:bg-white/10">
+                      <span>Subtitles/CC</span>
+                      <span className="flex min-w-0 items-center gap-2 text-xs text-white/60"><span className="max-w-24 truncate">{subtitlesEnabled && activeSubtitleTrack >= 0 ? subtitleTracks.find((track) => track.id === activeSubtitleTrack)?.name ?? 'On' : 'Off'}</span><ChevronRight className="h-4 w-4 shrink-0" /></span>
+                    </button>
+                  )}
+                  {audioTracks.length > 1 && (
+                    <button type="button" onClick={() => setSettingsSection('audio')} className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm transition hover:bg-white/10">
+                      <span>Audio track</span>
+                      <span className="flex min-w-0 items-center gap-2 text-xs text-white/60"><span className="max-w-24 truncate">{audioTracks.find((track) => track.id === activeAudioTrack)?.name ?? 'Default'}</span><ChevronRight className="h-4 w-4 shrink-0" /></span>
+                    </button>
+                  )}
+                  {subtitleTracks.length === 0 && audioTracks.length <= 1 && <p className="px-3 py-3 text-xs text-white/55">No alternate audio or subtitles available</p>}
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 border-b border-white/10 px-2 pb-2 pt-1">
+                    <button type="button" onClick={() => setSettingsSection('root')} aria-label="Back to settings" className="rounded-full p-1.5 transition hover:bg-white/10"><ChevronLeft className="h-4 w-4" /></button>
+                    <span className="text-sm font-semibold">{settingsSection === 'subtitles' ? 'Subtitles/CC' : 'Audio track'}</span>
+                  </div>
+                  <div className="max-h-56 overflow-y-auto py-1">
+                    {settingsSection === 'subtitles' && (
+                      <>
+                        <button type="button" onClick={() => { selectSubtitleTrack(-1); setSettingsOpen(false); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-white/10">
+                          <span className="w-4">{!subtitlesEnabled || activeSubtitleTrack < 0 ? <Check className="h-4 w-4" /> : null}</span><span>Off</span>
+                        </button>
+                        {subtitleTracks.map((track) => (
+                          <button key={track.id} type="button" onClick={() => { selectSubtitleTrack(track.id); setSettingsOpen(false); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-white/10">
+                            <span className="w-4">{subtitlesEnabled && activeSubtitleTrack === track.id ? <Check className="h-4 w-4" /> : null}</span><span className="truncate">{track.name}</span>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                    {settingsSection === 'audio' && audioTracks.map((track) => (
+                      <button key={track.id} type="button" onClick={() => { selectAudioTrack(track.id); setSettingsOpen(false); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-white/10">
+                        <span className="w-4">{activeAudioTrack === track.id ? <Check className="h-4 w-4" /> : null}</span><span className="truncate">{track.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           )}
-          {audioTracks.length > 1 && activeAudioTrack !== null && (
-            <select aria-label={t.playback.audio} value={activeAudioTrack} onChange={(event) => selectAudioTrack(Number(event.target.value))} className="max-w-[9rem] rounded-md border border-white/15 bg-black/75 px-2 py-1.5 text-xs text-white outline-none">
-              {audioTracks.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}
-            </select>
-          )}
         </div>
-      </div>
+            </div>
 
       <div className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-3 transition-all duration-300 ${controlVisibilityClass}`}>
         <div className="pointer-events-auto flex items-center gap-6 sm:gap-8">
