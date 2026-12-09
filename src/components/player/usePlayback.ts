@@ -7,7 +7,7 @@ export type PlaybackErrorCode = 'unavailable' | 'network' | 'unsupported' | 'unk
 export type PlaybackEngine = 'hls' | 'mpegts' | 'native';
 
 export interface PlaybackState {
-  phase: 'loading' | 'playing' | 'error';
+  phase: 'loading' | 'ready' | 'playing' | 'error';
   errorCode?: PlaybackErrorCode;
   retriesLeft: number;
 }
@@ -123,6 +123,12 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
       }
     };
 
+    const markReady = (): void => {
+      if (disposed) return;
+      setState((current) => current.phase === 'playing' ? current : { phase: 'ready', retriesLeft: MAX_AUTO_RETRIES });
+    };
+    video.addEventListener('canplay', markReady);
+
     const markPlaying = (): void => {
       if (disposed) return;
       clearPendingRetry();
@@ -227,6 +233,7 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
       clearPendingRetry();
       if (startupTimer !== null) clearTimeout(startupTimer);
       video.removeEventListener('playing', markPlaying);
+      video.removeEventListener('canplay', markReady);
       hlsRef.current?.destroy();
       hlsRef.current = null;
       mpegtsRef.current?.destroy();
