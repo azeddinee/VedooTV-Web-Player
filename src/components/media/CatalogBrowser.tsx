@@ -8,10 +8,14 @@ import { interpolate } from '../../i18n/dictionaries';
 import type { CatalogItem, CatalogType, Movie, SeriesSummary } from '../../types/models';
 import { normalizeForSearch } from '../../lib/text';
 import { MediaCard, type CardVariant } from './MediaCard';
-import { EmptyState, ErrorState, GridSkeleton } from './StatusViews';
+import { ErrorState, GridSkeleton } from './StatusViews';
+import { CategoryRail } from '../navigation/CategoryRail';
+import { ChannelGuide } from '../../features/tv/ChannelGuide';
+
 const PAGE_SIZE = 28;
 const MAX_SEARCH_RESULTS = 300;
 const MIN_QUERY_LENGTH = 2;
+
 interface CatalogBrowserProps {
   type: CatalogType; variant: CardVariant; connectionId: string;
   onSelectSeries?: (series: SeriesSummary) => void;
@@ -19,11 +23,13 @@ interface CatalogBrowserProps {
 }
 interface CardProps { key: string; title: string; imageUrl: string | null; subtitle: string | null; badge: string | null; onClick?: () => void; }
 type OpenPlayerFn = (kind: 'channel' | 'movie', id: string, name: string) => void;
+
 function cardPropsFor(item: CatalogItem, onSelectSeries: ((series: SeriesSummary) => void) | undefined, onSelectMovie: ((movie: Movie) => void) | undefined, onOpenPlayer: OpenPlayerFn): CardProps {
   if ('epgId' in item) return { key: `tv-${item.id}`, title: item.name, imageUrl: item.logo, subtitle: item.number === null ? null : `#${item.number}`, badge: null, onClick: () => onOpenPlayer('channel', item.id, item.name) };
   if ('cover' in item) return { key: `series-${item.id}`, title: item.name, imageUrl: item.cover, subtitle: item.genre, badge: item.rating, onClick: onSelectSeries ? () => onSelectSeries(item) : undefined };
   return { key: `movie-${item.id}`, title: item.name, imageUrl: item.logo, subtitle: null, badge: item.rating, onClick: onSelectMovie ? () => onSelectMovie(item) : () => onOpenPlayer('movie', item.id, item.name) };
 }
+
 export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, onSelectMovie }: CatalogBrowserProps) {
   const { t } = useI18n();
   const [rawQuery, setRawQuery] = useState('');
@@ -33,57 +39,69 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
   const query = normalizeForSearch(debouncedQuery);
   const isSearchMode = query.length >= MIN_QUERY_LENGTH;
   const openPlayer = usePlayerStore((state) => state.open);
-  const ensureAllStreams = useCatalogStore((state) => state.ensureAllStreams);
-  const allEntry = useCatalogStore((state) => state.streams[`${type}:all`]);
-  useEffect(() => { void ensureAllStreams(type); }, [type, connectionId, ensureAllStreams]);
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [type, query]);
+  const ensureStreams = useCatalogStore((state) => state.ensureStreams);
+  const activeCategoryId = useCatalogStore((state) => state.activeCategoryId[type]);
+  const categoryEntry = useCatalogStore((state) => activeCategoryId ? state.streams[`${type}:${activeCategoryId}`] : undefined);
+
+  useEffect(() => {
+    if (activeCategoryId) void ensureStreams(type, activeCategoryId);
+  }, [type, connectionId, activeCategoryId, ensureStreams]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [type, activeCategoryId, query]);
+
+  const categoryItems = categoryEntry?.status === 'success' && categoryEntry.data ? categoryEntry.data : [];
   const results = useMemo(() => {
-    if (!isSearchMode || allEntry?.status !== 'success' || allEntry.data === null) return [];
-    return allEntry.data.filter((item) => normalizeForSearch(item.name).includes(query));
-  }, [isSearchMode, allEntry, query]);
+    if (!isSearchMode) return categoryItems;
+    return categoryItems.filter((item) => normalizeForSearch(item.name).includes(query));
+  }, [isSearchMode, categoryItems, query]);
   const totalMatches = results.length;
-  const visibleResults = useMemo(() => results.slice(0, MAX_SEARCH_RESULTS).slice(0, visibleCount), [results, visibleCount]);
-  const categoryItems = allEntry?.status === 'success' && allEntry.data ? allEntry.data : [];
-  const visibleItems = useMemo(() => categoryItems.slice(0, visibleCount), [categoryItems, visibleCount]);
+  const visibleItems = useMemo(
+    () => results.slice(0, isSearchMode ? MAX_SEARCH_RESULTS : results.length).slice(0, visibleCount),
+    [results, visibleCount, isSearchMode],
+  );
+
   const handleOpenPlayer = useCallback<OpenPlayerFn>((kind, id, name) => openPlayer({ kind, catalogType: type, id, name }), [openPlayer, type]);
+
   useEffect(() => {
     const node = sentinelRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) setVisibleCount((count) => Math.min(count + PAGE_SIZE, isSearchMode ? Math.min(totalMatches, MAX_SEARCH_RESULTS) : categoryItems.length));
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisibleCount((count) => Math.min(count + PAGE_SIZE, isSearchMode ? Math.min(totalMatches, MAX_SEARCH_RESULTS) : totalMatches));
+      }
     }, { rootMargin: '100px 0px' });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [isSearchMode, totalMatches, categoryItems.length, visibleCount, allEntry?.status]);
+  }, [isSearchMode, totalMatches, visibleCount, categoryEntry?.status]);
+
   const searchPlaceholder = type === 'tv' ? t.catalog.searchChannels : type === 'movies' ? t.catalog.searchMovies : t.catalog.searchSeries;
   const renderCards = (items: CatalogItem[]) => items.map((item) => {
     const { key, ...props } = cardPropsFor(item, onSelectSeries, onSelectMovie, handleOpenPlayer);
+    if ('epgId' in item) {
+      return <div key={key} className="min-w-0 overflow-hidden rounded-xl">
+        <MediaCard variant={variant} {...props} />
+        <ChannelGuide connectionId={connectionId} channelId={item.id} />
+      </div>;
+    }
     return <MediaCard key={key} variant={variant} {...props} />;
   });
-  const isGrid = true;
-  return <div className="space-y-6">
+
+  return <div className="space-y-5">
+    <CategoryRail type={type} connectionId={connectionId} />
     <div className="relative max-w-[520px]">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" aria-hidden />
       <input type="text" enterKeyHint="search" autoComplete="off" value={rawQuery} onChange={(event) => setRawQuery(event.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder} className="w-full rounded-xl border border-line bg-surface py-2.5 pl-9 pr-9 text-[13px] text-white placeholder:text-white/30 outline-none transition focus:border-accent/50 focus:ring-2 focus:ring-accent/15" />
       {rawQuery.length > 0 && <button type="button" aria-label={t.catalog.clearSearch} onClick={() => setRawQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 transition hover:bg-hover hover:text-white"><X className="h-4 w-4" /></button>}
     </div>
-    <div className="flex flex-col gap-5">
-      <section className="min-w-0 flex-1" aria-live="polite">
-        {isSearchMode ? <>
-          {allEntry?.status === 'loading' && <GridSkeleton variant={variant} />}
-          {allEntry?.status === 'error' && <ErrorState onRetry={() => void ensureAllStreams(type)} />}
-          {allEntry?.status === 'success' && (totalMatches === 0 ? <div className="flex items-center justify-center rounded-[12px] border border-line bg-surface px-6 py-14 text-center"><p className="text-[13px] text-white/46">{t.catalog.noResults} <span className="font-medium text-white">“{debouncedQuery}”</span></p></div> : <>
-            <p className="mb-3 text-[11px] font-medium text-white/46">{interpolate(t.catalog.resultsCount, { count: totalMatches })}{totalMatches > MAX_SEARCH_RESULTS ? ` · ${t.catalog.truncatedNote}` : ''}</p>
-            <div className={isGrid ? 'grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4' : 'scroll-slim flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 sm:gap-4'}>{renderCards(visibleResults)}</div>
-          </>)}
-        </> : <>
-          {allEntry?.status === 'loading' && <GridSkeleton variant={variant} />}
-          {allEntry?.status === 'error' && <ErrorState onRetry={() => void ensureAllStreams(type)} />}
-          {allEntry?.status === 'success' && allEntry.data !== null && (allEntry.data.length === 0 ? <EmptyState /> : <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4">{renderCards(visibleItems)}</div>)}
-          {(allEntry === undefined || allEntry.status === 'idle') && <GridSkeleton variant={variant} />}
-        </>}
-        {isGrid && <div ref={sentinelRef} className="h-8" aria-hidden />}
-      </section>
-    </div>
+    <section className="min-w-0 flex-1" aria-live="polite">
+      {(categoryEntry === undefined || categoryEntry.status === 'idle' || categoryEntry.status === 'loading') && <GridSkeleton variant={variant} />}
+      {categoryEntry?.status === 'error' && <ErrorState onRetry={() => activeCategoryId && void ensureStreams(type, activeCategoryId)} />}
+      {categoryEntry?.status === 'success' && (totalMatches === 0
+        ? <div className="flex items-center justify-center rounded-[12px] border border-line bg-surface px-6 py-14 text-center"><p className="text-[13px] text-white/46">{isSearchMode ? <>{t.catalog.noResults} <span className="font-medium text-white">“{debouncedQuery}”</span></> : 'No content in this category yet.'}</p></div>
+        : <>
+          {isSearchMode && <p className="mb-3 text-[11px] font-medium text-white/46">{interpolate(t.catalog.resultsCount, { count: totalMatches })}{totalMatches > MAX_SEARCH_RESULTS ? ` · ${t.catalog.truncatedNote}` : ''}</p>}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4">{renderCards(visibleItems)}</div>
+        </>)}
+      <div ref={sentinelRef} className="h-8" aria-hidden />
+    </section>
   </div>;
 }
