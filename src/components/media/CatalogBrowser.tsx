@@ -10,6 +10,7 @@ import { normalizeForSearch } from '../../lib/text';
 import { MediaCard, type CardVariant } from './MediaCard';
 import { ErrorState, GridSkeleton } from './StatusViews';
 import { CategoryRail } from '../navigation/CategoryRail';
+import { useLibraryStore } from '../../stores/library-store';
 
 const PAGE_SIZE = 28;
 const MAX_SEARCH_RESULTS = 300;
@@ -38,6 +39,8 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
   const query = normalizeForSearch(debouncedQuery);
   const isSearchMode = query.length >= MIN_QUERY_LENGTH;
   const openPlayer = usePlayerStore((state) => state.open);
+  const toggleFavorite = useLibraryStore((state) => state.toggleFavorite);
+  const isFavorite = useLibraryStore((state) => state.isFavorite);
   const ensureStreams = useCatalogStore((state) => state.ensureStreams);
   const ensureAllStreams = useCatalogStore((state) => state.ensureAllStreams);
   const activeCategoryId = useCatalogStore((state) => state.activeCategoryId[type]);
@@ -81,7 +84,8 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
   const searchPlaceholder = type === 'tv' ? t.catalog.searchChannels : type === 'movies' ? t.catalog.searchMovies : t.catalog.searchSeries;
   const renderCards = (items: CatalogItem[]) => items.map((item) => {
     const { key, ...props } = cardPropsFor(item, onSelectSeries, onSelectMovie, handleOpenPlayer);
-    return <MediaCard key={key} variant={variant} {...props} />;
+    const libraryItem = 'epgId' in item ? null : { key: `${type}:${item.id}`, id: item.id, catalogType: type, kind: type === 'series' ? 'episode' as const : 'movie' as const, name: item.name, image: 'cover' in item ? item.cover : item.logo };
+    return <MediaCard key={key} variant={variant} {...props} isFavorite={libraryItem ? isFavorite(libraryItem.key) : false} onToggleFavorite={libraryItem ? () => toggleFavorite(libraryItem) : undefined} />;
   });
 
   return <div className="space-y-5">

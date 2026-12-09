@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Clapperboard, Film, PlugZap, Tv } from 'lucide-react';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { useI18n } from '../i18n/useI18n';
@@ -8,6 +8,9 @@ import { NavigationTabs, type CatalogTab } from '../components/navigation/Naviga
 import { useConnectionStore } from '../stores/connection-store';
 import { AppFooter } from '../components/navigation/AppFooter';
 import { ScrollToTopButton } from '../components/navigation/ScrollToTopButton';
+import { LibraryPage } from '../features/library/LibraryPage';
+import type { LibrarySection } from '../components/navigation/NavigationTabs';
+import { useLibraryStore } from '../stores/library-store';
 
 const TvPage = lazy(() => import('../features/tv/TvPage').then((m) => ({ default: m.TvPage })));
 const MoviesPage = lazy(() => import('../features/movies/MoviesPage').then((m) => ({ default: m.MoviesPage })));
@@ -108,13 +111,20 @@ function ConnectPrompt() {
 function Shell() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<CatalogTab>('tv');
+  const [librarySection, setLibrarySection] = useState<LibrarySection | null>(null);
   const [isMovieDetail, setIsMovieDetail] = useState(false);
   const [isSeriesDetail, setIsSeriesDetail] = useState(false);
+  const subscriber = useConnectionStore((state) => state.subscriber);
+  const setLibraryOwner = useLibraryStore((state) => state.setOwner);
   const status = useConnectionStore((state) => state.status);
   const connectionId = useConnectionStore((state) => state.connectionId);
   const connectVedooTV = useConnectionStore((state) => state.connectVedooTV);
   const autoConnectStarted = useRef(false);
   const isConnected = status === 'connected' && connectionId !== null;
+
+  useEffect(() => {
+    setLibraryOwner(subscriber?.email?.toLowerCase() || subscriber?.name?.toLowerCase() || 'guest');
+  }, [subscriber, setLibraryOwner]);
 
   useEffect(() => {
     if (autoConnectStarted.current) return;
@@ -135,11 +145,11 @@ function Shell() {
       <main className="mx-auto max-w-[1480px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
         <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-6">
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <NavigationTabs active={activeTab} onChange={(tab) => { setActiveTab(tab); if (tab !== 'movies') setIsMovieDetail(false); if (tab !== 'series') setIsSeriesDetail(false); }} />
+            <NavigationTabs active={activeTab} libraryActive={librarySection} onLibraryChange={setLibrarySection} onChange={(tab) => { setLibrarySection(null); setActiveTab(tab); if (tab !== 'movies') setIsMovieDetail(false); if (tab !== 'series') setIsSeriesDetail(false); }} />
           </aside>
           <section className="min-w-0 space-y-6">
-            <div className={(activeTab === 'movies' && isMovieDetail) || (activeTab === 'series' && isSeriesDetail) ? 'hidden' : 'border-b border-line pb-4'}>
-              {!((activeTab === 'movies' && isMovieDetail) || (activeTab === 'series' && isSeriesDetail)) && <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{t.nav[activeTab]}</h1>}
+            <div className={(activeTab === 'movies' && isMovieDetail) || (activeTab === 'series' && isSeriesDetail) || librarySection !== null ? 'hidden' : 'border-b border-line pb-4'}>
+              {!((activeTab === 'movies' && isMovieDetail) || (activeTab === 'series' && isSeriesDetail) || librarySection !== null) && <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{librarySection ? (librarySection === 'favorites' ? 'My Favorites' : librarySection === 'continue' ? 'Continue Watching' : 'Recently Added') : t.nav[activeTab]}</h1>}
             </div>
             {!isConnected ? (
               <ConnectPrompt />
@@ -153,9 +163,10 @@ function Shell() {
                   </div>
                 }
               >
-                {activeTab === 'tv' && <TvPage connectionId={connectionId} />}
-                {activeTab === 'movies' && <MoviesPage connectionId={connectionId} onDetailViewChange={setIsMovieDetail} />}
-                {activeTab === 'series' && <SeriesPage connectionId={connectionId} onDetailViewChange={setIsSeriesDetail} />}
+                {librarySection !== null && <LibraryPage section={librarySection} connectionId={connectionId} />}
+                {librarySection === null && activeTab === 'tv' && <TvPage connectionId={connectionId} />}
+                {librarySection === null && activeTab === 'movies' && <MoviesPage connectionId={connectionId} onDetailViewChange={setIsMovieDetail} />}
+                {librarySection === null && activeTab === 'series' && <SeriesPage connectionId={connectionId} onDetailViewChange={setIsSeriesDetail} />}
               </Suspense>
             )}
           </section>

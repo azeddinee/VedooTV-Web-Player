@@ -8,6 +8,7 @@ import type { EpgProgram, StreamTargets, VodDetail } from '../../types/models';
 import { ModalShell } from '../ui/ModalShell';
 import { VideoStage } from './VideoStage';
 import { ChannelGuide } from '../../features/tv/ChannelGuide';
+import { useLibraryStore } from '../../stores/library-store';
 
 type Loadable<T> = { status: 'idle' | 'loading' | 'error' | 'success'; data: T | null };
 
@@ -19,6 +20,8 @@ function ModalSurface(): ReactNode {
   const close = usePlayerStore((state) => state.close);
   const open = usePlayerStore((state) => state.open);
   const connectionId = useConnectionStore((state) => state.connectionId);
+  const continueWatching = useLibraryStore((state) => state.continueWatching);
+  const saveProgress = useLibraryStore((state) => state.saveProgress);
 
   const [targets, setTargets] = useState<TargetsLoadable>({ status: 'loading', data: null });
   const [movie, setMovie] = useState<Loadable<VodDetail>>({ status: 'idle', data: null });
@@ -136,6 +139,8 @@ function ModalSurface(): ReactNode {
           src={replay?.channelId === target.id ? replay.proxyUrl : targets.data.proxyUrl}
           extension={replay?.channelId === target.id ? replay.extension : targets.data.extension}
           isLive={replay?.channelId !== target.id && targets.data.kind === 'live'}
+          startAt={target.kind === 'channel' || replay?.channelId === target.id ? 0 : continueWatching.find((item) => item.key === target.catalogType + ':' + target.id)?.currentTime ?? 0}
+          onProgress={(currentTime, duration) => { if (target.kind !== 'channel' && replay?.channelId !== target.id) saveProgress({ id: target.id, catalogType: target.catalogType, kind: target.kind === 'episode' ? 'episode' : 'movie', name: target.name, image: null, currentTime, duration: Number.isFinite(duration) ? duration : 0 }); }}
         />
       )}
 
