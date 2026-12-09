@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, Maximize, Pause, Play, PictureInPicture2, RotateCcw, RotateCw, Settings, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Maximize, Pause, Play, PictureInPicture2, RotateCcw, Settings, Volume2, VolumeX } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { usePlayback, type PlaybackErrorCode } from './usePlayback';
 
@@ -159,6 +159,7 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
   };
 
   const handlePlayerDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (isLive) return;
     event.preventDefault();
     const target = event.target;
     if (target instanceof Element && target.closest('button, select, input')) return;
@@ -168,7 +169,6 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
   };
 
   const showError = phase === 'error';
-  const controlClass = 'pointer-events-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3 py-2 text-sm font-semibold text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-black/85 disabled:cursor-not-allowed disabled:opacity-35';
   const mainControlClass = 'pointer-events-auto inline-flex h-20 w-20 items-center justify-center rounded-full bg-white text-black shadow-2xl transition duration-200 hover:scale-110 hover:bg-white/90';
   const controlVisibilityClass = controlsVisible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0';
 
@@ -261,17 +261,15 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
 
       <div className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-3 transition-all duration-300 ${controlVisibilityClass}`}>
         <div className="pointer-events-auto flex items-center gap-6 sm:gap-8">
-          <button type="button" onClick={() => seekBy(-10)} disabled={!canSeek} aria-label={t.playback.seekBack} title={t.playback.seekBack} className={`${controlClass} h-14 w-14 flex-col gap-0 px-1.5 py-1.5 text-sm`}>
-            <RotateCcw className="h-6 w-6" aria-hidden />
-            <span>10</span>
-          </button>
+          {!isLive && <button type="button" onClick={() => seekBy(-10)} disabled={!canSeek} aria-label={t.playback.seekBack} title={t.playback.seekBack} className="inline-flex h-14 w-14 flex-col items-center justify-center gap-0 rounded-full border border-white/15 bg-black/65 px-1.5 py-1.5 text-sm font-semibold text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-black/85 disabled:cursor-not-allowed disabled:opacity-35">
+            <RotateCcw className="h-6 w-6" aria-hidden /><span>10</span>
+          </button>}
           <button type="button" onClick={togglePlayPause} aria-label={isPlaying ? t.playback.pause : t.playback.play} title={isPlaying ? t.playback.pause : t.playback.play} className={mainControlClass}>
             {isPlaying ? <Pause className="h-9 w-9 fill-current" aria-hidden /> : <Play className="ml-1 h-9 w-9 fill-current" aria-hidden />}
           </button>
-          <button type="button" onClick={() => seekBy(10)} disabled={!canSeek} aria-label={t.playback.seekForward} title={t.playback.seekForward} className={`${controlClass} h-14 w-14 flex-col gap-0 px-1.5 py-1.5 text-sm`}>
-            <RotateCw className="h-6 w-6" aria-hidden />
-            <span>10</span>
-          </button>
+          {!isLive && <button type="button" onClick={() => seekBy(10)} disabled={!canSeek} aria-label={t.playback.seekForward} title={t.playback.seekForward} className="inline-flex h-14 w-14 flex-col items-center justify-center gap-0 rounded-full border border-white/15 bg-black/65 px-1.5 py-1.5 text-sm font-semibold text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-black/85 disabled:cursor-not-allowed disabled:opacity-35">
+            <RotateCcw className="h-6 w-6 rotate-180" aria-hidden /><span>10</span>
+          </button>}
         </div>
       </div>
 

@@ -85,7 +85,7 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
   const renderCards = (items: CatalogItem[]) => items.map((item) => {
     const { key, ...props } = cardPropsFor(item, onSelectSeries, onSelectMovie, handleOpenPlayer);
     const libraryItem = 'epgId' in item ? null : { key: `${type}:${item.id}`, id: item.id, catalogType: type, kind: type === 'series' ? 'episode' as const : 'movie' as const, name: item.name, image: 'cover' in item ? item.cover : item.logo };
-    return <MediaCard key={key} variant={variant} {...props} isFavorite={libraryItem ? favorites.some((favorite) => favorite.key === libraryItem.key) : false} onToggleFavorite={libraryItem ? () => toggleFavorite(libraryItem) : undefined} />;
+    return <MediaCard key={key} variant={variant} {...props} connectionId={'epgId' in item ? connectionId : undefined} channelId={'epgId' in item ? item.id : undefined} isFavorite={libraryItem ? favorites.some((favorite) => favorite.key === libraryItem.key) : false} onToggleFavorite={libraryItem ? () => toggleFavorite(libraryItem) : undefined} />;
   });
 
   return <div className="space-y-5">
