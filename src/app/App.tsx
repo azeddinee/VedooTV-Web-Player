@@ -109,6 +109,7 @@ function Shell() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<CatalogTab>('tv');
   const [isMovieDetail, setIsMovieDetail] = useState(false);
+  const [isSeriesDetail, setIsSeriesDetail] = useState(false);
   const status = useConnectionStore((state) => state.status);
   const connectionId = useConnectionStore((state) => state.connectionId);
   const connectVedooTV = useConnectionStore((state) => state.connectVedooTV);
@@ -134,11 +135,11 @@ function Shell() {
       <main className="mx-auto max-w-[1480px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
         <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-6">
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <NavigationTabs active={activeTab} onChange={(tab) => { setActiveTab(tab); if (tab !== 'movies') setIsMovieDetail(false); }} />
+            <NavigationTabs active={activeTab} onChange={(tab) => { setActiveTab(tab); if (tab !== 'movies') setIsMovieDetail(false); if (tab !== 'series') setIsSeriesDetail(false); }} />
           </aside>
           <section className="min-w-0 space-y-6">
-            <div className={activeTab === 'movies' && isMovieDetail ? 'hidden' : 'border-b border-line pb-4'}>
-              {!(activeTab === 'movies' && isMovieDetail) && <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{t.nav[activeTab]}</h1>}
+            <div className={(activeTab === 'movies' && isMovieDetail) || (activeTab === 'series' && isSeriesDetail) ? 'hidden' : 'border-b border-line pb-4'}>
+              {!((activeTab === 'movies' && isMovieDetail) || (activeTab === 'series' && isSeriesDetail)) && <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{t.nav[activeTab]}</h1>}
             </div>
             {!isConnected ? (
               <ConnectPrompt />
@@ -154,7 +155,7 @@ function Shell() {
               >
                 {activeTab === 'tv' && <TvPage connectionId={connectionId} />}
                 {activeTab === 'movies' && <MoviesPage connectionId={connectionId} onDetailViewChange={setIsMovieDetail} />}
-                {activeTab === 'series' && <SeriesPage connectionId={connectionId} />}
+                {activeTab === 'series' && <SeriesPage connectionId={connectionId} onDetailViewChange={setIsSeriesDetail} />}
               </Suspense>
             )}
           </section>
@@ -174,4 +175,6 @@ export default function App() {
     </I18nProvider>
   );
 }
+
+
 
