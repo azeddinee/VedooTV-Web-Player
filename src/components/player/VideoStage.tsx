@@ -185,16 +185,16 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
       </div>
 
       <div className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-3 transition-all duration-300 ${controlVisibilityClass}`}>
-        <div className="pointer-events-auto flex items-center gap-7 rounded-full border border-white/10 bg-black/35 px-5 py-4 shadow-2xl backdrop-blur-md sm:gap-9 sm:px-7 sm:py-5">
-          <button type="button" onClick={() => seekBy(-10)} disabled={!canSeek} aria-label={t.playback.seekBack} title={t.playback.seekBack} className={`${controlClass} h-16 w-16 flex-col gap-0 px-2 py-2 text-base`}>
-            <RotateCcw className="h-7 w-7" aria-hidden />
+        <div className="pointer-events-auto flex items-center gap-6 sm:gap-8">
+          <button type="button" onClick={() => seekBy(-10)} disabled={!canSeek} aria-label={t.playback.seekBack} title={t.playback.seekBack} className={`${controlClass} h-14 w-14 flex-col gap-0 px-1.5 py-1.5 text-sm`}>
+            <RotateCcw className="h-6 w-6" aria-hidden />
             <span>10</span>
           </button>
           <button type="button" onClick={togglePlayPause} aria-label={isPlaying ? t.playback.pause : t.playback.play} title={isPlaying ? t.playback.pause : t.playback.play} className={mainControlClass}>
             {isPlaying ? <Pause className="h-9 w-9 fill-current" aria-hidden /> : <Play className="ml-1 h-9 w-9 fill-current" aria-hidden />}
           </button>
-          <button type="button" onClick={() => seekBy(10)} disabled={!canSeek} aria-label={t.playback.seekForward} title={t.playback.seekForward} className={`${controlClass} h-16 w-16 flex-col gap-0 px-2 py-2 text-base`}>
-            <RotateCw className="h-7 w-7" aria-hidden />
+          <button type="button" onClick={() => seekBy(10)} disabled={!canSeek} aria-label={t.playback.seekForward} title={t.playback.seekForward} className={`${controlClass} h-14 w-14 flex-col gap-0 px-1.5 py-1.5 text-sm`}>
+            <RotateCw className="h-6 w-6" aria-hidden />
             <span>10</span>
           </button>
         </div>
