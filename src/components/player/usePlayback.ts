@@ -45,6 +45,7 @@ interface UsePlaybackOptions {
   videoRef: RefObject<HTMLVideoElement | null>;
   src: string | null;
   extension: string | null;
+  isLive: boolean;
 }
 
 export interface PlaybackApi extends PlaybackState {
@@ -61,7 +62,7 @@ export interface PlaybackApi extends PlaybackState {
  *
  * Engines: hls.js for manifests, mpegts.js for raw live TS, native otherwise.
  */
-export function usePlayback({ videoRef, src, extension }: UsePlaybackOptions): PlaybackApi {
+export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOptions): PlaybackApi {
   const [state, setState] = useState<PlaybackState>({
     phase: 'loading',
     retriesLeft: MAX_AUTO_RETRIES,
@@ -153,8 +154,8 @@ export function usePlayback({ videoRef, src, extension }: UsePlaybackOptions): P
         return;
       }
       const player = mpegts.createPlayer(
-        { type: 'mpegts', isLive: true, url: src as string },
-        { enableWorker: true, liveBufferLatencyChasing: true },
+        { type: 'mpegts', isLive, url: src as string },
+        { enableWorker: true, liveBufferLatencyChasing: isLive },
       );
       mpegtsRef.current = player;
       player.attachMediaElement(video);
@@ -230,7 +231,7 @@ export function usePlayback({ videoRef, src, extension }: UsePlaybackOptions): P
       setAudioTracks([]);
       setActiveAudioTrack(null);
     };
-  }, [videoRef, src, extension, attemptToken]);
+  }, [videoRef, src, extension, isLive, attemptToken]);
 
   function selectAudioTrack(id: number): void {
     if (hlsRef.current !== null) {

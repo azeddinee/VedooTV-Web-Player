@@ -56,6 +56,17 @@ export function resolveStreamBase(session: StoredSession): string {
   return session.client.portalBaseUrl;
 }
 
+export function buildTimeshiftStreamUrl(
+  session: StoredSession,
+  channelId: string,
+  durationMinutes: number,
+  start: string,
+  extension = 'ts',
+): string {
+  const { username, password } = session.client.streamCredentials;
+  return `${resolveStreamBase(session)}/timeshift/${encodeURIComponent(username)}/${encodeURIComponent(password)}/${durationMinutes}/${encodeURIComponent(start)}/${encodeURIComponent(channelId)}.${encodeURIComponent(extension)}`;
+}
+
 export function buildDirectStreamUrl(
   session: StoredSession,
   kind: StreamKind,

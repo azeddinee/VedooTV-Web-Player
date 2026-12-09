@@ -24,7 +24,7 @@ export function VideoStage({ src, extension, isLive }: VideoStageProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const { phase, errorCode, retriesLeft, retry, audioTracks, activeAudioTrack, selectAudioTrack } =
-    usePlayback({ videoRef, src, extension });
+    usePlayback({ videoRef, src, extension, isLive });
 
   const showError = phase === 'error';
 

@@ -11,7 +11,7 @@ import {
 } from '../xtream/errors';
 import type { AppError } from '../xtream/errors';
 import { XTREAM_USER_AGENT, describeNetworkError } from '../xtream/client';
-import { buildDirectStreamUrl, buildProxyUrl } from '../xtream/streams';
+import { buildDirectStreamUrl, buildProxyUrl, buildTimeshiftStreamUrl } from '../xtream/streams';
 import { decodeSegmentToken, rewriteManifest } from '../xtream/hls-rewrite';
 import type { StreamKind } from '../xtream/streams';
 import { mapVodInfo } from '../xtream/mappers/catalog';
@@ -282,6 +282,36 @@ export async function playbackRoutes(app: FastifyInstance, options: RouteOptions
     const session = requireSession(request);
     const signal = bindAbortToRequest(request).signal;
     return { movie: await loadVodDetail(session, id, signal) };
+  });
+
+  /** Request a protected, local-proxy URL for a past EPG programme. */
+  app.get('/api/catchup/:channelId', async (request) => {
+    const channelId = parseSafeIdParam((request.params as Record<string, unknown>).channelId, 'channel id');
+    const session = requireSession(request);
+    const query = (request.query ?? {}) as Record<string, unknown>;
+    const start = typeof query.start === 'string' ? query.start : '';
+    const duration = typeof query.duration === 'string' ? Number(query.duration) : Number.NaN;
+    if (!/^\d{4}-\d{2}-\d{2}:\d{2}-\d{2}$/.test(start)) throw validationError('Invalid catch-up start time.');
+    if (!Number.isInteger(duration) || duration < 1 || duration > 1440) throw validationError('Invalid catch-up duration.');
+    return { kind: 'catchup', id: channelId, extension: 'ts', proxyUrl: `/api/catchup-stream/${session.id}/${encodeURIComponent(channelId)}?start=${encodeURIComponent(start)}&duration=${duration}` };
+  });
+
+  /** Proxy the provider's Xtream timeshift stream without exposing credentials. */
+  app.get('/api/catchup-stream/:connectionId/:channelId', async (request, reply) => {
+    const params = request.params as Record<string, unknown>;
+    const connectionId = typeof params.connectionId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(params.connectionId) ? params.connectionId : null;
+    if (connectionId === null) throw validationError('Invalid connection id.');
+    const channelId = parseSafeIdParam(params.channelId, 'channel id');
+    const session = sessionStore.get(connectionId);
+    if (session === undefined) throw sessionNotFoundError();
+    const query = new URL(request.raw.url ?? '/', 'http://local').searchParams;
+    const start = query.get('start') ?? '';
+    const duration = Number(query.get('duration'));
+    if (!/^\d{4}-\d{2}-\d{2}:\d{2}-\d{2}$/.test(start)) throw validationError('Invalid catch-up start time.');
+    if (!Number.isInteger(duration) || duration < 1 || duration > 1440) throw validationError('Invalid catch-up duration.');
+    const directUrl = buildTimeshiftStreamUrl(session, channelId, duration, start, 'ts');
+    await assertStreamOriginAllowed(directUrl, options);
+    await pipeUpstreamToReply(request, reply, directUrl, { allowPrivateHosts: options.allowPrivateHosts, manifestConnectionId: null });
   });
 
   /**

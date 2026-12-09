@@ -385,6 +385,12 @@ export async function getVodDetail(connectionId: string, movieId: string): Promi
   return z.object({ movie: vodDetailSchema }).parse(raw).movie;
 }
 
+export async function getCatchupPlayable(connectionId: string, channelId: string, start: string, durationMinutes: number): Promise<{ kind: 'catchup'; id: string; extension: string; proxyUrl: string }> {
+  const query = new URLSearchParams({ start, duration: String(durationMinutes) });
+  const raw = await requestJson<unknown>(`/catchup/${encodeURIComponent(channelId)}?${query.toString()}`, { method: 'GET', headers: headersWithConnectionId(connectionId) });
+  return z.object({ kind: z.literal('catchup'), id: z.string(), extension: z.string(), proxyUrl: z.string() }).parse(raw);
+}
+
 export async function getChannelEpg(connectionId: string, channelId: string): Promise<EpgProgram[]> {
   const raw = await requestJson<unknown>(`/epg/${encodeURIComponent(channelId)}`, { method: 'GET', headers: headersWithConnectionId(connectionId) });
   return z.object({ items: z.array(z.object({ id: z.string(), title: z.string(), description: z.string().nullable(), start: z.string().nullable(), end: z.string().nullable() })) }).parse(raw).items;

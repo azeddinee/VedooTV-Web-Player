@@ -3,8 +3,8 @@ import { AlertTriangle, ArrowRight, Download, Loader2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { usePlayerStore } from '../../stores/player-store';
 import { useConnectionStore } from '../../stores/connection-store';
-import { ApiError, getPlayable, getVodDetail } from '../../lib/api';
-import type { StreamTargets, VodDetail } from '../../types/models';
+import { ApiError, getCatchupPlayable, getPlayable, getVodDetail } from '../../lib/api';
+import type { EpgProgram, StreamTargets, VodDetail } from '../../types/models';
 import { ModalShell } from '../ui/ModalShell';
 import { VideoStage } from './VideoStage';
 import { ChannelGuide } from '../../features/tv/ChannelGuide';
@@ -22,6 +22,9 @@ function ModalSurface(): ReactNode {
 
   const [targets, setTargets] = useState<TargetsLoadable>({ status: 'loading', data: null });
   const [movie, setMovie] = useState<Loadable<VodDetail>>({ status: 'idle', data: null });
+  const [replay, setReplay] = useState<{ channelId: string; program: EpgProgram; proxyUrl: string; extension: string } | null>(null);
+  const [replayLoadingChannelId, setReplayLoadingChannelId] = useState<string | null>(null);
+  const [replayErrorChannelId, setReplayErrorChannelId] = useState<string | null>(null);
 
   // Resolve playback targets for the current item.
   useEffect(() => {
@@ -70,6 +73,27 @@ function ModalSurface(): ReactNode {
   }, [target, connectionId]);
 
   if (target === null) return null;
+  const activeChannelId = target.id;
+
+  async function playCatchup(program: EpgProgram): Promise<void> {
+    if (connectionId === null || program.start === null || program.end === null) return;
+    const startDate = new Date(program.start);
+    const endDate = new Date(program.end);
+    const duration = Math.ceil((endDate.getTime() - startDate.getTime()) / 60000);
+    if (!Number.isFinite(duration) || duration < 1 || duration > 1440) return;
+    const pad = (value: number) => String(value).padStart(2, '0');
+    const start = `${startDate.getUTCFullYear()}-${pad(startDate.getUTCMonth() + 1)}-${pad(startDate.getUTCDate())}:${pad(startDate.getUTCHours())}-${pad(startDate.getUTCMinutes())}`;
+    setReplayLoadingChannelId(activeChannelId);
+    setReplayErrorChannelId(null);
+    try {
+      const result = await getCatchupPlayable(connectionId, activeChannelId, start, duration);
+      setReplay({ channelId: activeChannelId, program, proxyUrl: result.proxyUrl, extension: result.extension });
+    } catch {
+      setReplayErrorChannelId(activeChannelId);
+    } finally {
+      setReplayLoadingChannelId((current) => current === activeChannelId ? null : current);
+    }
+  }
 
   function goNextEpisode(): void {
     const context = target?.seriesContext;
@@ -108,16 +132,19 @@ function ModalSurface(): ReactNode {
         </div>
       ) : (
         <VideoStage
-          key={`${target.kind}-${target.id}`}
-          src={targets.data.proxyUrl}
-          extension={targets.data.extension}
-          isLive={targets.data.kind === 'live'}
+          key={`${target.kind}-${target.id}-${replay?.channelId === target.id ? replay.program.id : 'live'}`}
+          src={replay?.channelId === target.id ? replay.proxyUrl : targets.data.proxyUrl}
+          extension={replay?.channelId === target.id ? replay.extension : targets.data.extension}
+          isLive={replay?.channelId !== target.id && targets.data.kind === 'live'}
         />
       )}
 
       {target.kind === 'channel' && targets.status === 'success' && connectionId !== null && (
         <div className="px-4 pt-3 sm:px-5">
-          <ChannelGuide connectionId={connectionId} channelId={target.id} />
+          {replay?.channelId === target.id && <div className="mb-2 flex items-center justify-between rounded-lg border border-accent/20 bg-accent/[0.06] px-3 py-2 text-xs"><span className="min-w-0 truncate text-white/75">Replay: {replay.program.title}</span><button type="button" onClick={() => setReplay(null)} className="ml-3 shrink-0 font-semibold text-accent hover:text-white">Back to Live</button></div>}
+          {replayLoadingChannelId === target.id && <p className="mb-2 text-xs text-accent">Loading catch-up programme…</p>}
+          {replayErrorChannelId === target.id && <p role="alert" className="mb-2 text-xs text-amber-300">This programme is not available in Catch-up on this channel.</p>}
+          <ChannelGuide connectionId={connectionId} channelId={target.id} onReplay={playCatchup} />
         </div>
       )}
 

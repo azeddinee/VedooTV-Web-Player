@@ -86,8 +86,18 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     const channelId = parseSafeIdParam((request.params as Record<string, unknown>).channelId, 'channel id');
     const session = requireSession(request);
     const signal = bindAbortToRequest(request).signal;
-    const raw = await session.client.fetchAction('get_short_epg', { stream_id: channelId, limit: '24' }, signal);
-    const rows = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' && Array.isArray((raw as Record<string, unknown>).epg_listings) ? (raw as { epg_listings: unknown[] }).epg_listings : []);
+    let raw: unknown;
+    try {
+      raw = await session.client.fetchAction('get_simple_data_table', { stream_id: channelId }, signal);
+    } catch {
+      raw = await session.client.fetchAction('get_short_epg', { stream_id: channelId, limit: '48' }, signal);
+    }
+    const extractRows = (payload: unknown): unknown[] => Array.isArray(payload) ? payload : (payload && typeof payload === 'object' && Array.isArray((payload as Record<string, unknown>).epg_listings) ? (payload as { epg_listings: unknown[] }).epg_listings : []);
+    let rows = extractRows(raw);
+    if (rows.length === 0) {
+      const fallback = await session.client.fetchAction('get_short_epg', { stream_id: channelId, limit: '48' }, signal);
+      rows = extractRows(fallback);
+    }
     const decode = (value: unknown): string | null => {
       if (typeof value !== 'string' || !value.trim()) return null;
       try { const decoded = Buffer.from(value, 'base64').toString('utf8'); return decoded.trim() || value; } catch { return value; }
