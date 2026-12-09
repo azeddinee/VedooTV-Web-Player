@@ -7,6 +7,7 @@ import { ApiError, getPlayable, getVodDetail } from '../../lib/api';
 import type { StreamTargets, VodDetail } from '../../types/models';
 import { ModalShell } from '../ui/ModalShell';
 import { VideoStage } from './VideoStage';
+import { ChannelGuide } from '../../features/tv/ChannelGuide';
 
 type Loadable<T> = { status: 'idle' | 'loading' | 'error' | 'success'; data: T | null };
 
@@ -112,6 +113,12 @@ function ModalSurface(): ReactNode {
           extension={targets.data.extension}
           isLive={targets.data.kind === 'live'}
         />
+      )}
+
+      {target.kind === 'channel' && targets.status === 'success' && connectionId !== null && (
+        <div className="px-4 pt-3 sm:px-5">
+          <ChannelGuide connectionId={connectionId} channelId={target.id} />
+        </div>
       )}
 
       <div className="space-y-4 p-4 sm:p-5">

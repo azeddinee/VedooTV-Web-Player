@@ -10,7 +10,6 @@ import { normalizeForSearch } from '../../lib/text';
 import { MediaCard, type CardVariant } from './MediaCard';
 import { ErrorState, GridSkeleton } from './StatusViews';
 import { CategoryRail } from '../navigation/CategoryRail';
-import { ChannelGuide } from '../../features/tv/ChannelGuide';
 
 const PAGE_SIZE = 28;
 const MAX_SEARCH_RESULTS = 300;
@@ -76,12 +75,6 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
   const searchPlaceholder = type === 'tv' ? t.catalog.searchChannels : type === 'movies' ? t.catalog.searchMovies : t.catalog.searchSeries;
   const renderCards = (items: CatalogItem[]) => items.map((item) => {
     const { key, ...props } = cardPropsFor(item, onSelectSeries, onSelectMovie, handleOpenPlayer);
-    if ('epgId' in item) {
-      return <div key={key} className="min-w-0 overflow-hidden rounded-xl">
-        <MediaCard variant={variant} {...props} />
-        <ChannelGuide connectionId={connectionId} channelId={item.id} />
-      </div>;
-    }
     return <MediaCard key={key} variant={variant} {...props} />;
   });
 
