@@ -17,6 +17,11 @@ export interface AudioTrackOption {
   name: string;
 }
 
+export interface SubtitleTrackOption {
+  id: number;
+  name: string;
+}
+
 const MAX_AUTO_RETRIES = 3;
 const BACKOFF_MS = [1_000, 2_000, 4_000];
 
@@ -53,6 +58,11 @@ export interface PlaybackApi extends PlaybackState {
   audioTracks: AudioTrackOption[];
   activeAudioTrack: number | null;
   selectAudioTrack: (id: number) => void;
+  subtitleTracks: SubtitleTrackOption[];
+  activeSubtitleTrack: number;
+  subtitlesEnabled: boolean;
+  selectSubtitleTrack: (id: number) => void;
+  toggleSubtitles: () => void;
 }
 
 /**
@@ -69,6 +79,9 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
   });
   const [audioTracks, setAudioTracks] = useState<AudioTrackOption[]>([]);
   const [activeAudioTrack, setActiveAudioTrack] = useState<number | null>(null);
+  const [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrackOption[]>([]);
+  const [activeSubtitleTrack, setActiveSubtitleTrack] = useState(-1);
+  const [subtitlesEnabled, setSubtitlesEnabled] = useState(false);
   const [attemptToken, setAttemptToken] = useState(0);
 
   const hlsRef = useRef<HlsDefault | null>(null);
@@ -97,6 +110,26 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
     // Non-null from here on (helps closures inside async attach()).
     const video: HTMLVideoElement = element;
     const engine = selectEngine(extension);
+    const syncNativeSubtitleTracks = (): void => {
+      if (hlsRef.current !== null) return;
+      const nativeTracks = Array.from(video.textTracks);
+      const subtitleTracksOnly = nativeTracks
+        .map((track, index) => ({ track, index }))
+        .filter(({ track }) => track.kind === 'subtitles' || track.kind === 'captions');
+      setSubtitleTracks(subtitleTracksOnly.map(({ track, index }) => ({
+        id: index,
+        name: track.label || track.language || `Subtitles ${subtitleTracksOnly.findIndex((item) => item.index === index) + 1}`,
+      })));
+      const selected = subtitleTracksOnly.find(({ track }) => track.mode !== 'disabled');
+      setActiveSubtitleTrack(selected?.index ?? -1);
+      setSubtitlesEnabled(selected?.track.mode === 'showing');
+    };
+    const nativeTextTracks = video.textTracks;
+    nativeTextTracks.addEventListener('addtrack', syncNativeSubtitleTracks);
+    nativeTextTracks.addEventListener('removetrack', syncNativeSubtitleTracks);
+    nativeTextTracks.addEventListener('change', syncNativeSubtitleTracks);
+    video.addEventListener('loadedmetadata', syncNativeSubtitleTracks);
+    syncNativeSubtitleTracks();
     if (lastSourceRef.current !== src) {
       lastSourceRef.current = src;
       hasPlaybackStartedRef.current = false;
@@ -206,6 +239,15 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
       const hls = new Hls(config);
       hlsRef.current = hls;
 
+      const syncHlsSubtitleTracks = (): void => {
+        if (disposed) return;
+        setSubtitleTracks(hls.subtitleTracks.map((track, index) => ({
+          id: index,
+          name: track.name || track.lang || `Subtitles ${index + 1}`,
+        })));
+        setActiveSubtitleTrack(hls.subtitleTrack);
+        setSubtitlesEnabled(hls.subtitleDisplay && hls.subtitleTrack >= 0);
+      };
       const syncAudioTracks = (): void => {
         if (disposed) return;
         setAudioTracks(
@@ -218,6 +260,11 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
       };
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncAudioTracks);
       hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_event, data) => setActiveAudioTrack(data.id));
+      hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, syncHlsSubtitleTracks);
+      hls.on(Hls.Events.SUBTITLE_TRACK_SWITCH, (_event, data) => {
+        setActiveSubtitleTrack(data.id);
+        setSubtitlesEnabled(hls.subtitleDisplay && data.id >= 0);
+      });
 
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (disposed || !data.fatal) return;
@@ -244,6 +291,10 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
       if (startupTimer !== null) clearTimeout(startupTimer);
       video.removeEventListener('playing', markPlaying);
       video.removeEventListener('canplay', markReady);
+      video.removeEventListener('loadedmetadata', syncNativeSubtitleTracks);
+      nativeTextTracks.removeEventListener('addtrack', syncNativeSubtitleTracks);
+      nativeTextTracks.removeEventListener('removetrack', syncNativeSubtitleTracks);
+      nativeTextTracks.removeEventListener('change', syncNativeSubtitleTracks);
       hlsRef.current?.destroy();
       hlsRef.current = null;
       mpegtsRef.current?.destroy();
@@ -253,6 +304,9 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
       video.load();
       setAudioTracks([]);
       setActiveAudioTrack(null);
+      setSubtitleTracks([]);
+      setActiveSubtitleTrack(-1);
+      setSubtitlesEnabled(false);
     };
   }, [videoRef, src, extension, isLive, attemptToken]);
 
@@ -262,5 +316,63 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
     }
   }
 
-  return { ...state, retry, audioTracks, activeAudioTrack, selectAudioTrack };
+  function selectSubtitleTrack(id: number): void {
+    const hls = hlsRef.current;
+    if (hls !== null) {
+      hls.subtitleTrack = id;
+      hls.subtitleDisplay = id >= 0;
+      setActiveSubtitleTrack(id);
+      setSubtitlesEnabled(id >= 0);
+      return;
+    }
+
+    const video = videoRef.current;
+    if (video === null) return;
+    const tracks = Array.from(video.textTracks);
+    tracks.forEach((track, index) => {
+      if (track.kind === 'subtitles' || track.kind === 'captions') {
+        track.mode = index === id ? 'showing' : 'disabled';
+      }
+    });
+    setActiveSubtitleTrack(id);
+    setSubtitlesEnabled(id >= 0);
+  }
+
+  function toggleSubtitles(): void {
+    const hls = hlsRef.current;
+    if (hls !== null) {
+      if (hls.subtitleTrack < 0) {
+        if (hls.subtitleTracks.length > 0) selectSubtitleTrack(0);
+        return;
+      }
+      hls.subtitleDisplay = !hls.subtitleDisplay;
+      setSubtitlesEnabled(hls.subtitleDisplay);
+      return;
+    }
+
+    const video = videoRef.current;
+    if (video === null) return;
+    const tracks = Array.from(video.textTracks);
+    const selectedIndex = activeSubtitleTrack >= 0
+      ? activeSubtitleTrack
+      : tracks.findIndex((track) => track.kind === 'subtitles' || track.kind === 'captions');
+    if (selectedIndex < 0 || tracks[selectedIndex] === undefined) return;
+    const selected = tracks[selectedIndex];
+    selected.mode = selected.mode === 'showing' ? 'hidden' : 'showing';
+    setActiveSubtitleTrack(selectedIndex);
+    setSubtitlesEnabled(selected.mode === 'showing');
+  }
+
+  return {
+    ...state,
+    retry,
+    audioTracks,
+    activeAudioTrack,
+    selectAudioTrack,
+    subtitleTracks,
+    activeSubtitleTrack,
+    subtitlesEnabled,
+    selectSubtitleTrack,
+    toggleSubtitles,
+  };
 }
