@@ -1,21 +1,9 @@
-﻿import { Loader2, PlugZap } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
 import { useConnectionStore } from '../../stores/connection-store';
 import { StatusPill } from './StatusPill';
 import { LanguageSwitcher } from '../navigation/LanguageSwitcher';
 export function ConnectionBar() {
-  const { t } = useI18n();
   const status = useConnectionStore((state) => state.status);
-  const errorCode = useConnectionStore((state) => state.errorCode);
-  const errorMessage = useConnectionStore((state) => state.errorMessage);
-  const connectVedooTV = useConnectionStore((state) => state.connectVedooTV);
-  const isBusy = status === 'connecting';
-  const isConnected = status === 'connected';
-  async function handleSignIn(): Promise<void> {
-    const connected = await connectVedooTV();
-    if (!connected && useConnectionStore.getState().errorCode === 'AUTH_FAILED') window.location.assign(import.meta.env.VITE_VEDOOTV_LOGIN_URL || 'https://dash.vedootv.com/player-login');
-  }
-  return <header className="sticky top-0 z-40 border-b border-line bg-app/90 backdrop-blur-2xl"><div className="mx-auto flex max-w-[1480px] items-center gap-3 px-4 py-2.5 sm:px-6 lg:px-10"><img src="/logovedootv.png" alt="VedooTV" className="h-[30px] w-auto max-w-[126px] shrink-0 object-contain" /><div className="ml-auto flex items-center gap-2.5"><LanguageSwitcher /><span className="hidden sm:inline-flex"><StatusPill status={status} /></span>{!isConnected && <button type="button" onClick={() => void handleSignIn()} disabled={isBusy} className="inline-flex h-9 items-center gap-2 rounded-xl bg-accent px-4 text-[12px] font-bold text-accent-fg shadow-[0_4px_18px_rgba(97,229,255,0.14)] transition hover:bg-accent/90 disabled:cursor-wait disabled:opacity-70">{isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <PlugZap className="h-3.5 w-3.5" aria-hidden />}{isBusy ? 'Connecting…' : 'Sign in'}</button>}</div></div>{status === 'error' && errorCode !== null && <div role="alert" className="mx-auto max-w-[1480px] px-4 pb-3 text-[12px] text-amber-300 sm:px-6 lg:px-10">{errorMessage ?? t.errors[errorCode] ?? t.errors.UNKNOWN}</div>}</header>;
+  return <header className="sticky top-0 z-40 border-b border-line bg-app/90 backdrop-blur-2xl"><div className="mx-auto flex max-w-[1480px] items-center gap-3 px-4 py-2.5 sm:px-6 lg:px-10"><img src="/logovedootv.png" alt="VedooTV" className="h-[30px] w-auto max-w-[126px] shrink-0 object-contain" /><div className="ml-auto flex items-center gap-2.5"><LanguageSwitcher /><span className="hidden sm:inline-flex"><StatusPill status={status} /></span></div></div></header>;
 }
 
 
