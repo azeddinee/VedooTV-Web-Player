@@ -173,7 +173,7 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
   const controlVisibilityClass = controlsVisible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0';
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden bg-black" onDoubleClick={handlePlayerDoubleClick} onMouseMove={revealControls} onMouseLeave={hideControls} onTouchStart={revealControls}>
+    <div className="relative aspect-video w-full overflow-hidden bg-black outline-none" tabIndex={0} onClick={(event) => { const target = event.target; if (target instanceof Element && target.closest('button, input, select')) return; event.currentTarget.focus(); togglePlayPause(); }} onKeyDown={(event) => { if (event.code === 'Space' && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLButtonElement)) { event.preventDefault(); togglePlayPause(); } }} onDoubleClick={handlePlayerDoubleClick} onMouseMove={revealControls} onMouseLeave={hideControls} onTouchStart={revealControls}>
       <video ref={videoRef} playsInline autoPlay className="h-full w-full" />
 
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-2.5 transition-all duration-300 ${controlVisibilityClass}`}>
@@ -201,8 +201,8 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
 
       <div className={`pointer-events-auto absolute bottom-2 right-2 z-40 transition-all duration-300 ${controlVisibilityClass}`}>
         <div className="relative">
-          <button type="button" onClick={() => { setSettingsOpen((open) => !open); setSettingsSection('root'); revealControls(); }} aria-label="Playback settings" aria-expanded={settingsOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-lg backdrop-blur-md transition hover:bg-black/85">
-            <Settings className="h-5 w-5" aria-hidden />
+          <button type="button" onClick={() => { setSettingsOpen((open) => !open); setSettingsSection('root'); revealControls(); }} aria-label="Playback settings" aria-expanded={settingsOpen} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-transparent text-white transition hover:bg-white/10">
+            <Settings className="h-4 w-4" aria-hidden />
           </button>
           {settingsOpen && (
             <div className="absolute bottom-12 right-0 z-40 w-64 overflow-hidden rounded-xl border border-white/10 bg-[#181818]/95 p-1.5 text-white shadow-2xl backdrop-blur-xl">
