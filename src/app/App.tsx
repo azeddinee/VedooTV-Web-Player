@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+﻿import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Clapperboard, Film, PlugZap, Tv } from 'lucide-react';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { useI18n } from '../i18n/useI18n';
@@ -132,8 +132,8 @@ function Shell() {
     <div className="min-h-dvh">
       <ConnectionBar />
       <main className="mx-auto max-w-[1480px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
-        <div className="grid gap-6 lg:grid-cols-[88px_minmax(0,1fr)] lg:gap-8">
-          <aside className="lg:sticky lg:top-8 lg:self-start">
+        <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-6">
+          <aside className="lg:sticky lg:top-24 lg:self-start">
             <NavigationTabs active={activeTab} onChange={(tab) => { setActiveTab(tab); if (tab !== 'movies') setIsMovieDetail(false); }} />
           </aside>
           <section className="min-w-0 space-y-6">
@@ -174,3 +174,4 @@ export default function App() {
     </I18nProvider>
   );
 }
+
