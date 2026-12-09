@@ -11,9 +11,10 @@ const allowInsecureTls = isTruthyEnv(process.env.ALLOW_INSECURE_TLS);
 async function start(): Promise<void> {
   const app = buildApp({ allowPrivateHosts, allowInsecureTls });
 
-  await app.listen({ port, host: '127.0.0.1' });
+  const host = process.env.HOST?.trim() || '127.0.0.1';
+  await app.listen({ port, host });
 
-  console.log(`[server] API listening on http://127.0.0.1:${port}`);
+  console.log(`[server] API listening on http://${host}:${port}`);
   console.log(`[server] User-Agent: ${XTREAM_USER_AGENT}`);
   if (allowPrivateHosts) {
     console.warn('[server] SSRF protection for private hosts is DISABLED (development mode).');
