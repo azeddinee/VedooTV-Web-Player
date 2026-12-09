@@ -21,7 +21,7 @@ export function MovieDetailPanel({ summary, connectionId, onBack }: Props) {
     {status === 'loading' ? <DetailSkeleton /> : status === 'error' ? <ErrorState onRetry={() => { setStatus('loading'); getVodDetail(connectionId, summary.id).then((d) => { setDetail(d); setStatus('success'); }).catch(() => setStatus('error')); }} /> : detail && <div className="overflow-hidden rounded-2xl border border-line bg-surface">
       <div className="relative min-h-[360px] bg-[#0d1118]">
         {detail.coverBig && <img src={detail.coverBig} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25 blur-sm" />}
-        <div className="relative flex min-h-[360px] flex-col justify-end gap-5 bg-gradient-to-t from-[#0a0c10] via-[#0a0c10]/80 to-transparent p-6 sm:flex-row sm:items-end sm:p-9">
+        <div className="relative flex min-h-[360px] flex-col justify-start gap-5 bg-gradient-to-t from-[#0a0c10] via-[#0a0c10]/80 to-transparent p-6 sm:flex-row sm:items-center sm:p-9">
           <div className="w-36 shrink-0 overflow-hidden rounded-xl border border-white/10 shadow-2xl sm:w-48">
             <img src={detail.coverBig || summary.logo || ''} alt={detail.name || summary.name} className="aspect-[2/3] w-full object-cover" />
           </div>

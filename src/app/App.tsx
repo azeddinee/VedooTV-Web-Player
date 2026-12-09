@@ -108,6 +108,7 @@ function ConnectPrompt() {
 function Shell() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<CatalogTab>('tv');
+  const [isMovieDetail, setIsMovieDetail] = useState(false);
   const status = useConnectionStore((state) => state.status);
   const connectionId = useConnectionStore((state) => state.connectionId);
   const connectVedooTV = useConnectionStore((state) => state.connectVedooTV);
@@ -133,11 +134,11 @@ function Shell() {
       <main className="mx-auto max-w-[1480px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
         <div className="grid gap-6 lg:grid-cols-[88px_minmax(0,1fr)] lg:gap-8">
           <aside className="lg:sticky lg:top-8 lg:self-start">
-            <NavigationTabs active={activeTab} onChange={setActiveTab} />
+            <NavigationTabs active={activeTab} onChange={(tab) => { setActiveTab(tab); if (tab !== 'movies') setIsMovieDetail(false); }} />
           </aside>
           <section className="min-w-0 space-y-6">
-            <div className="border-b border-line pb-4">
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{t.nav[activeTab]}</h1>
+            <div className={activeTab === 'movies' && isMovieDetail ? 'hidden' : 'border-b border-line pb-4'}>
+              {!(activeTab === 'movies' && isMovieDetail) && <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{t.nav[activeTab]}</h1>}
             </div>
             {!isConnected ? (
               <ConnectPrompt />
@@ -152,7 +153,7 @@ function Shell() {
                 }
               >
                 {activeTab === 'tv' && <TvPage connectionId={connectionId} />}
-                {activeTab === 'movies' && <MoviesPage connectionId={connectionId} />}
+                {activeTab === 'movies' && <MoviesPage connectionId={connectionId} onDetailViewChange={setIsMovieDetail} />}
                 {activeTab === 'series' && <SeriesPage connectionId={connectionId} />}
               </Suspense>
             )}
