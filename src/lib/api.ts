@@ -12,6 +12,7 @@ import type {
   SeriesSummary,
   StreamTargets,
   VodDetail,
+  EpgProgram,
 } from '../types/models';
 import { normalizeRating } from './rating';
 
@@ -70,6 +71,7 @@ const accountSchema = z.object({
 const connectResponseSchema = z.object({
   connectionId: z.string().min(1),
   account: accountSchema,
+  user: z.object({ name: z.string().nullable().optional(), email: z.string().nullable().optional() }).nullable().optional(),
   playlistId: z.string().min(1).optional(),
 });
 
@@ -380,6 +382,11 @@ export async function getVodDetail(connectionId: string, movieId: string): Promi
     headers: headersWithConnectionId(connectionId),
   });
   return z.object({ movie: vodDetailSchema }).parse(raw).movie;
+}
+
+export async function getChannelEpg(connectionId: string, channelId: string): Promise<EpgProgram[]> {
+  const raw = await requestJson<unknown>(`/epg/${encodeURIComponent(channelId)}`, { method: 'GET', headers: headersWithConnectionId(connectionId) });
+  return z.object({ items: z.array(z.object({ id: z.string(), title: z.string(), description: z.string().nullable(), start: z.string().nullable(), end: z.string().nullable() })) }).parse(raw).items;
 }
 
 /* ------------------------------------------------------------------ */

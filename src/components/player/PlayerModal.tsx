@@ -119,11 +119,6 @@ function ModalSurface(): ReactNode {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-white/46">
               <span className="rounded bg-white/10 px-1.5 py-0.5">{kindBadge}</span>
-              {targets.data !== null && (
-                <span className="rounded bg-white/10 px-1.5 py-0.5 tracking-wide">
-                  {targets.data.extension}
-                </span>
-              )}
             </div>
             <h2
               title={target.name}

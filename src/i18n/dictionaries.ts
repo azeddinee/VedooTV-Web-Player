@@ -9,7 +9,7 @@ const en = {
     backToTop: 'Back to top',
   },
   nav: {
-    tv: 'TV',
+    tv: 'Live TV',
     movies: 'Movies',
     series: 'Series',
   },
@@ -150,7 +150,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       backToTop: 'Back to top',
     },
     nav: {
-      tv: 'TV',
+      tv: 'Live TV',
       movies: 'Películas',
       series: 'Series',
     },

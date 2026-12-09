@@ -82,6 +82,31 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     return loadStreams(request, type, categoryId);
   });
 
+  app.get('/api/epg/:channelId', async (request) => {
+    const channelId = parseSafeIdParam((request.params as Record<string, unknown>).channelId, 'channel id');
+    const session = requireSession(request);
+    const signal = bindAbortToRequest(request).signal;
+    const raw = await session.client.fetchAction('get_short_epg', { stream_id: channelId, limit: '24' }, signal);
+    const rows = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' && Array.isArray((raw as Record<string, unknown>).epg_listings) ? (raw as { epg_listings: unknown[] }).epg_listings : []);
+    const decode = (value: unknown): string | null => {
+      if (typeof value !== 'string' || !value.trim()) return null;
+      try { const decoded = Buffer.from(value, 'base64').toString('utf8'); return decoded.trim() || value; } catch { return value; }
+    };
+    const items = rows.map((row, index) => {
+      if (!row || typeof row !== 'object') return null;
+      const item = row as Record<string, unknown>;
+      const startValue = item.start_timestamp ?? item.start;
+      const endValue = item.stop_timestamp ?? item.end;
+      const dateValue = (value: unknown): string | null => {
+        if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))) { const date = new Date(Number(value) * 1000); return Number.isNaN(date.getTime()) ? null : date.toISOString(); }
+        if (typeof value === 'string') { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toISOString(); }
+        return null;
+      };
+      return { id: String(item.id ?? index), title: decode(item.title) ?? 'Program', description: decode(item.description), start: dateValue(startValue), end: dateValue(endValue) };
+    }).filter((item): item is NonNullable<typeof item> => item !== null);
+    return { items };
+  });
+
   /** Normalized series detail (drill-down + player next-episode context). */
   app.get('/api/series/:seriesId', async (request) => {
     const seriesId = parseSafeIdParam((request.params as Record<string, unknown>).seriesId, 'series id');
