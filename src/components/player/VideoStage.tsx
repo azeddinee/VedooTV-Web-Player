@@ -24,6 +24,8 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
   const seekApplied = useRef(false);
   const [canSeek, setCanSeek] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const controlsHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const {
     phase,
     errorCode,
@@ -122,6 +124,21 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
     }
   };
 
+  const revealControls = () => {
+    setControlsVisible(true);
+    if (controlsHideTimer.current) clearTimeout(controlsHideTimer.current);
+    controlsHideTimer.current = setTimeout(() => setControlsVisible(false), 2500);
+  };
+
+  useEffect(() => () => {
+    if (controlsHideTimer.current) clearTimeout(controlsHideTimer.current);
+  }, []);
+
+  const hideControls = () => {
+    if (controlsHideTimer.current) clearTimeout(controlsHideTimer.current);
+    setControlsVisible(false);
+  };
+
   const handlePlayerDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     event.preventDefault();
     const target = event.target;
@@ -133,13 +150,14 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
 
   const showError = phase === 'error';
   const controlClass = 'pointer-events-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3 py-2 text-sm font-semibold text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-black/85 disabled:cursor-not-allowed disabled:opacity-35';
-  const mainControlClass = 'pointer-events-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-xl transition hover:scale-105 hover:bg-white/90';
+  const mainControlClass = 'pointer-events-auto inline-flex h-20 w-20 items-center justify-center rounded-full bg-white text-black shadow-2xl transition duration-200 hover:scale-110 hover:bg-white/90';
+  const controlVisibilityClass = controlsVisible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0';
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden bg-black" onDoubleClick={handlePlayerDoubleClick}>
+    <div className="relative aspect-video w-full overflow-hidden bg-black" onDoubleClick={handlePlayerDoubleClick} onMouseMove={revealControls} onMouseLeave={hideControls} onTouchStart={revealControls}>
       <video ref={videoRef} controls playsInline autoPlay className="h-full w-full" />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-2.5">
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-2.5 transition-all duration-300 ${controlVisibilityClass}`}>
         <div className="flex min-w-0 items-center gap-2">
           {isLive && <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />{t.playback.live}</span>}
           {phase === 'loading' && <span className="inline-flex items-center rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white/70">{t.playback.loading}</span>}
@@ -166,17 +184,17 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-12 z-20 flex justify-center px-3">
-        <div className="pointer-events-auto flex items-center gap-5 rounded-full border border-white/10 bg-black/35 px-4 py-2 backdrop-blur-sm">
-          <button type="button" onClick={() => seekBy(-10)} disabled={!canSeek} aria-label={t.playback.seekBack} title={t.playback.seekBack} className={controlClass}>
-            <RotateCcw className="h-5 w-5" aria-hidden />
+      <div className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-3 transition-all duration-300 ${controlVisibilityClass}`}>
+        <div className="pointer-events-auto flex items-center gap-7 rounded-full border border-white/10 bg-black/35 px-5 py-4 shadow-2xl backdrop-blur-md sm:gap-9 sm:px-7 sm:py-5">
+          <button type="button" onClick={() => seekBy(-10)} disabled={!canSeek} aria-label={t.playback.seekBack} title={t.playback.seekBack} className={`${controlClass} h-16 w-16 flex-col gap-0 px-2 py-2 text-base`}>
+            <RotateCcw className="h-7 w-7" aria-hidden />
             <span>10</span>
           </button>
           <button type="button" onClick={togglePlayPause} aria-label={isPlaying ? t.playback.pause : t.playback.play} title={isPlaying ? t.playback.pause : t.playback.play} className={mainControlClass}>
-            {isPlaying ? <Pause className="h-6 w-6 fill-current" aria-hidden /> : <Play className="ml-0.5 h-6 w-6 fill-current" aria-hidden />}
+            {isPlaying ? <Pause className="h-9 w-9 fill-current" aria-hidden /> : <Play className="ml-1 h-9 w-9 fill-current" aria-hidden />}
           </button>
-          <button type="button" onClick={() => seekBy(10)} disabled={!canSeek} aria-label={t.playback.seekForward} title={t.playback.seekForward} className={controlClass}>
-            <RotateCw className="h-5 w-5" aria-hidden />
+          <button type="button" onClick={() => seekBy(10)} disabled={!canSeek} aria-label={t.playback.seekForward} title={t.playback.seekForward} className={`${controlClass} h-16 w-16 flex-col gap-0 px-2 py-2 text-base`}>
+            <RotateCw className="h-7 w-7" aria-hidden />
             <span>10</span>
           </button>
         </div>
