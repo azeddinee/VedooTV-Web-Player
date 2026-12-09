@@ -123,6 +123,7 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
   };
 
   const handlePlayerDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    event.preventDefault();
     const target = event.target;
     if (target instanceof Element && target.closest('button, select, input')) return;
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -171,7 +172,7 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
             <RotateCcw className="h-5 w-5" aria-hidden />
             <span>10</span>
           </button>
-          <button type="button" onClick={togglePlayPause} aria-label={isPlaying ? 'Pause' : 'Play'} title={isPlaying ? 'Pause' : 'Play'} className={mainControlClass}>
+          <button type="button" onClick={togglePlayPause} aria-label={isPlaying ? t.playback.pause : t.playback.play} title={isPlaying ? t.playback.pause : t.playback.play} className={mainControlClass}>
             {isPlaying ? <Pause className="h-6 w-6 fill-current" aria-hidden /> : <Play className="ml-0.5 h-6 w-6 fill-current" aria-hidden />}
           </button>
           <button type="button" onClick={() => seekBy(10)} disabled={!canSeek} aria-label={t.playback.seekForward} title={t.playback.seekForward} className={controlClass}>
