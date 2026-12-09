@@ -80,7 +80,7 @@ export async function vedootvRoutes(app: FastifyInstance, options: RouteOptions)
       reply.code(403);
       return { error: { code: 'ACCOUNT_DISABLED', message: 'Your VedooTV subscription has expired.' } };
     }
-    const session = sessionStore.create(client, 'm3u8', bootstrap.serverInfo, subscriptionExpiry);
+    const session = sessionStore.create(client, 'm3u8', bootstrap.serverInfo, subscriptionExpiry, 'vedootv');
 
     reply.code(201);
     return {

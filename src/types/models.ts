@@ -135,8 +135,6 @@ export interface StreamTargets {
   kind: 'live' | 'movie' | 'series';
   id: string;
   extension: string;
-  directUrl: string;
-  copyUrl: string;
   proxyUrl: string;
 }
 

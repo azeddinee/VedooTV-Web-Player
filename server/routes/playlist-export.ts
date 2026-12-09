@@ -141,6 +141,10 @@ export async function playlistExportRoutes(app: FastifyInstance): Promise<void> 
   app.get('/api/playlist/:type', async (request, reply) => {
     const type = parseCatalogType((request.params as Record<string, unknown>).type);
     const session = requireSession(request);
+    if (session.source === 'vedootv') {
+      reply.code(403);
+      return { error: { code: 'ACCOUNT_DISABLED', message: 'Playlist exports are disabled for VedooTV accounts.' } };
+    }
     const userAgentLine = resolveUserAgentLine(request.query);
     const signal = bindAbortToRequest(request).signal;
 

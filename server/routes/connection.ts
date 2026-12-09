@@ -14,6 +14,11 @@ export interface RouteOptions {
 
 export async function connectionRoutes(app: FastifyInstance, options: RouteOptions): Promise<void> {
   app.post('/api/connection', async (request, reply) => {
+    if (process.env.ALLOW_DIRECT_XTREAM_CONNECTIONS !== '1') {
+      reply.code(404);
+      return { error: { code: 'NOT_FOUND', message: 'Direct provider connections are disabled.' } };
+    }
+
     const parsed = connectionRequestSchema.safeParse(request.body);
     if (!parsed.success) {
       throw validationError('One or more connection fields are invalid.');

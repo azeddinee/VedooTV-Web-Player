@@ -340,8 +340,6 @@ const streamTargetsSchema = z.object({
   kind: z.enum(['live', 'movie', 'series']),
   id: z.string(),
   extension: z.string(),
-  directUrl: z.string(),
-  copyUrl: z.string(),
   proxyUrl: z.string(),
 });
 

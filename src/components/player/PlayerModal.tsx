@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, ArrowRight, Copy, Download, Loader2, X } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AlertTriangle, ArrowRight, Download, Loader2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { usePlayerStore } from '../../stores/player-store';
 import { useConnectionStore } from '../../stores/connection-store';
 import { ApiError, getPlayable, getVodDetail } from '../../lib/api';
 import type { StreamTargets, VodDetail } from '../../types/models';
-import { copyTextToClipboard } from '../../lib/clipboard';
 import { ModalShell } from '../ui/ModalShell';
 import { VideoStage } from './VideoStage';
 
@@ -20,17 +19,8 @@ function ModalSurface(): ReactNode {
   const open = usePlayerStore((state) => state.open);
   const connectionId = useConnectionStore((state) => state.connectionId);
 
-  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const [targets, setTargets] = useState<TargetsLoadable>({ status: 'loading', data: null });
   const [movie, setMovie] = useState<Loadable<VodDetail>>({ status: 'idle', data: null });
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    return () => {
-      if (copiedTimerRef.current !== null) clearTimeout(copiedTimerRef.current);
-    };
-  }, []);
 
   // Resolve playback targets for the current item.
   useEffect(() => {
@@ -92,16 +82,6 @@ function ModalSurface(): ReactNode {
       name: episode.title,
       seriesContext: { ...context, index: next },
     });
-  }
-
-  async function handleCopyLink(): Promise<void> {
-    if (targets.data === null) return;
-    const ok = await copyTextToClipboard(targets.data.copyUrl);
-    if (ok) {
-      setCopied(true);
-      if (copiedTimerRef.current !== null) clearTimeout(copiedTimerRef.current);
-      copiedTimerRef.current = setTimeout(() => setCopied(false), 1_500);
-    }
   }
 
   const seriesContext = target.seriesContext;
@@ -193,16 +173,6 @@ function ModalSurface(): ReactNode {
           ) : null)}
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleCopyLink()}
-            disabled={targets.data === null}
-            className="inline-flex items-center gap-2 rounded-[10px] border border-line bg-surface px-3 py-1.5 text-xs font-medium text-white transition hover:bg-hover disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Copy className="h-3.5 w-3.5" aria-hidden />
-            {copied ? t.playback.copied : t.playback.copyLink}
-          </button>
-
           {target.kind === 'movie' && targets.data !== null && (
             <a
               href={`${targets.data.proxyUrl}?dl=1&name=${encodeURIComponent(downloadName)}`}

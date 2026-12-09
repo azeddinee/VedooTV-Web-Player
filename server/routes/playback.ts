@@ -268,18 +268,10 @@ export async function playbackRoutes(app: FastifyInstance, options: RouteOptions
       extension = findCachedEpisodeExtension(session, id) ?? 'mp4';
     }
 
-    const directUrl = buildDirectStreamUrl(session, kind, id, extension);
-    const copyUrl =
-      kind === 'live'
-        ? buildDirectStreamUrl(session, 'live', id, session.streamFormat)
-        : directUrl;
-
     return {
       kind,
       id,
       extension,
-      directUrl,
-      copyUrl,
       proxyUrl: buildProxyUrl(session.id, kind, id, extension),
     };
   });

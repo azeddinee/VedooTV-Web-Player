@@ -14,8 +14,10 @@ export type AppOptions = RouteOptions;
 export function buildApp(options: AppOptions) {
   const app = Fastify({ logger: false });
 
-  // Local tool: reflect any origin, but the server binds to loopback only.
-  void app.register(cors, { origin: true });
+  // Development-only CORS. Production serves the SPA and API from one origin.
+  if (process.env.NODE_ENV !== 'production') {
+    void app.register(cors, { origin: true });
+  }
 
   void app.register(healthRoutes);
   void app.register(vedootvRoutes, {
@@ -27,11 +29,13 @@ export function buildApp(options: AppOptions) {
     allowInsecureTls: options.allowInsecureTls,
   });
   void app.register(catalogRoutes);
-  void app.register(playlistRoutes, {
-    allowPrivateHosts: options.allowPrivateHosts,
-    allowInsecureTls: options.allowInsecureTls,
-  });
-  void app.register(playlistExportRoutes);
+  if (process.env.ALLOW_DIRECT_XTREAM_CONNECTIONS === '1') {
+    void app.register(playlistRoutes, {
+      allowPrivateHosts: options.allowPrivateHosts,
+      allowInsecureTls: options.allowInsecureTls,
+    });
+    void app.register(playlistExportRoutes);
+  }
   void app.register(playbackRoutes, {
     allowPrivateHosts: options.allowPrivateHosts,
     allowInsecureTls: options.allowInsecureTls,

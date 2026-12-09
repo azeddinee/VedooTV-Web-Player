@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Clapperboard, Film, PlugZap, Tv } from 'lucide-react';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { useI18n } from '../i18n/useI18n';
@@ -8,7 +8,6 @@ import { AccountBar } from '../components/account/AccountBar';
 import { NavigationTabs, type CatalogTab } from '../components/navigation/NavigationTabs';
 import { useConnectionStore } from '../stores/connection-store';
 import { AppFooter } from '../components/navigation/AppFooter';
-import { PlaylistDownloadButton } from '../components/navigation/PlaylistDownloadButton';
 import { ScrollToTopButton } from '../components/navigation/ScrollToTopButton';
 
 const TvPage = lazy(() => import('../features/tv/TvPage').then((m) => ({ default: m.TvPage })));
@@ -111,7 +110,15 @@ function Shell() {
   const status = useConnectionStore((state) => state.status);
   const connectionId = useConnectionStore((state) => state.connectionId);
   const account = useConnectionStore((state) => state.account);
+  const connectVedooTV = useConnectionStore((state) => state.connectVedooTV);
+  const autoConnectStarted = useRef(false);
   const isConnected = status === 'connected' && connectionId !== null;
+
+  useEffect(() => {
+    if (autoConnectStarted.current) return;
+    autoConnectStarted.current = true;
+    void connectVedooTV();
+  }, [connectVedooTV]);
 
   return (
     <div className="min-h-dvh">
@@ -130,7 +137,6 @@ function Shell() {
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">Explore VedooTV</p>
                 <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{t.nav[activeTab]}</h1>
               </div>
-              {isConnected && <PlaylistDownloadButton connectionId={connectionId} type={activeTab} />}
             </div>
             {!isConnected ? (
               <ConnectPrompt />

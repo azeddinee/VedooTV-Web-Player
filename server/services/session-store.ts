@@ -32,6 +32,8 @@ function createCatalogCache(): CatalogCache {
   };
 }
 
+export type SessionSource = 'vedootv' | 'manual';
+
 export interface StoredSession {
   readonly id: string;
   readonly client: XtreamClient;
@@ -40,6 +42,7 @@ export interface StoredSession {
   readonly createdAt: Date;
   /** Optional account/subscription expiry enforced on every API request. */
   readonly expiresAt: Date | null;
+  readonly source: SessionSource;
   /** Session-scoped catalog cache; discarded when the session is deleted. */
   readonly catalog: CatalogCache;
 }
@@ -57,6 +60,7 @@ class SessionStore {
     streamFormat: StreamFormat,
     serverInfo: ServerInfoSnapshot | null,
     expiresAt: Date | null = null,
+    source: SessionSource = 'manual',
   ): StoredSession {
     const session: StoredSession = {
       id: randomUUID(),
@@ -65,6 +69,7 @@ class SessionStore {
       serverInfo,
       createdAt: new Date(),
       expiresAt,
+      source,
       catalog: createCatalogCache(),
     };
     this.sessions.set(session.id, session);
