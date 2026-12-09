@@ -22,6 +22,9 @@ export interface SubtitleTrackOption {
   name: string;
 }
 
+type NativeAudioTrack = { label: string; language: string; enabled: boolean };
+type NativeAudioTrackList = EventTarget & ArrayLike<NativeAudioTrack>;
+
 const MAX_AUTO_RETRIES = 3;
 const BACKOFF_MS = [1_000, 2_000, 4_000];
 
@@ -125,11 +128,27 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
       setSubtitlesEnabled(selected?.track.mode === 'showing');
     };
     const nativeTextTracks = video.textTracks;
+    const nativeAudioTracks = (video as HTMLVideoElement & { audioTracks?: NativeAudioTrackList }).audioTracks;
+    const syncNativeAudioTracks = (): void => {
+      if (hlsRef.current !== null || nativeAudioTracks === undefined) return;
+      const tracks = Array.from(nativeAudioTracks);
+      setAudioTracks(tracks.map((track, index) => ({
+        id: index,
+        name: track.label || track.language || ('Audio ' + (index + 1)),
+      })));
+      const selected = tracks.findIndex((track) => track.enabled);
+      setActiveAudioTrack(selected >= 0 ? selected : (tracks.length > 0 ? 0 : null));
+    };
     nativeTextTracks.addEventListener('addtrack', syncNativeSubtitleTracks);
     nativeTextTracks.addEventListener('removetrack', syncNativeSubtitleTracks);
     nativeTextTracks.addEventListener('change', syncNativeSubtitleTracks);
     video.addEventListener('loadedmetadata', syncNativeSubtitleTracks);
+    nativeAudioTracks?.addEventListener('addtrack', syncNativeAudioTracks);
+    nativeAudioTracks?.addEventListener('removetrack', syncNativeAudioTracks);
+    nativeAudioTracks?.addEventListener('change', syncNativeAudioTracks);
+    video.addEventListener('loadedmetadata', syncNativeAudioTracks);
     syncNativeSubtitleTracks();
+    syncNativeAudioTracks();
     if (lastSourceRef.current !== src) {
       lastSourceRef.current = src;
       hasPlaybackStartedRef.current = false;
@@ -295,6 +314,10 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
       nativeTextTracks.removeEventListener('addtrack', syncNativeSubtitleTracks);
       nativeTextTracks.removeEventListener('removetrack', syncNativeSubtitleTracks);
       nativeTextTracks.removeEventListener('change', syncNativeSubtitleTracks);
+      nativeAudioTracks?.removeEventListener('addtrack', syncNativeAudioTracks);
+      nativeAudioTracks?.removeEventListener('removetrack', syncNativeAudioTracks);
+      nativeAudioTracks?.removeEventListener('change', syncNativeAudioTracks);
+      video.removeEventListener('loadedmetadata', syncNativeAudioTracks);
       hlsRef.current?.destroy();
       hlsRef.current = null;
       mpegtsRef.current?.destroy();
@@ -313,7 +336,15 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
   function selectAudioTrack(id: number): void {
     if (hlsRef.current !== null) {
       hlsRef.current.audioTrack = id;
+      return;
     }
+    const video = videoRef.current as (HTMLVideoElement & { audioTracks?: NativeAudioTrackList }) | null;
+    const tracks = video?.audioTracks;
+    if (tracks === undefined || tracks[id] === undefined) return;
+    Array.from(tracks).forEach((track, index) => {
+      track.enabled = index === id;
+    });
+    setActiveAudioTrack(id);
   }
 
   function selectSubtitleTrack(id: number): void {
