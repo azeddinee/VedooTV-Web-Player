@@ -19,7 +19,11 @@ export function ChannelGuide({ connectionId, channelId, onReplay }: Props) {
     getChannelEpg(connectionId, channelId)
       .then((items) => {
         if (!active) return;
-        const ordered = items.filter((item) => item.start && item.end).sort((a, b) => new Date(a.start!).getTime() - new Date(b.start!).getTime());
+        const valid = items.filter((item) => item.start && item.end);
+        const current = valid.filter((item) => new Date(item.start!).getTime() <= Date.now() && new Date(item.end!).getTime() > Date.now());
+        const upcoming = valid.filter((item) => new Date(item.start!).getTime() > Date.now()).sort((a, b) => new Date(a.start!).getTime() - new Date(b.start!).getTime());
+        const past = valid.filter((item) => new Date(item.end!).getTime() <= Date.now()).sort((a, b) => new Date(b.start!).getTime() - new Date(a.start!).getTime());
+        const ordered = [...current, ...upcoming, ...past];
         setResult({ channelId, items: ordered, failed: false, now: Date.now() });
       })
       .catch(() => { if (active) setResult({ channelId, items: [], failed: true, now: Date.now() }); });

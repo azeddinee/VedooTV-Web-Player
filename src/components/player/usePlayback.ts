@@ -97,6 +97,7 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
     const engine = selectEngine(extension);
     let disposed = false;
     let autoRetriesUsed = 0;
+    let startupTimer: ReturnType<typeof setTimeout> | null = null;
 
     // Kick off asynchronously so the effect body itself never sets state.
     void queueMicrotask(() => {
@@ -125,6 +126,7 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
     const markPlaying = (): void => {
       if (disposed) return;
       clearPendingRetry();
+      if (startupTimer !== null) { clearTimeout(startupTimer); startupTimer = null; }
       setState({ phase: 'playing', errorCode: undefined, retriesLeft: MAX_AUTO_RETRIES });
     };
     video.addEventListener('playing', markPlaying);
@@ -158,6 +160,7 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
         { enableWorker: true, liveBufferLatencyChasing: isLive },
       );
       mpegtsRef.current = player;
+      player.on(mpegts.Events.ERROR, () => handleFatal('network'));
       player.attachMediaElement(video);
       player.load();
       void video.play().catch(() => undefined);
@@ -209,6 +212,8 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
       hls.loadSource(src as string);
     };
 
+    startupTimer = setTimeout(() => handleFatal('network'), 30_000);
+
     if (engine === 'hls') {
       void attachHls();
     } else if (engine === 'mpegts') {
@@ -220,6 +225,7 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
     return () => {
       disposed = true;
       clearPendingRetry();
+      if (startupTimer !== null) clearTimeout(startupTimer);
       video.removeEventListener('playing', markPlaying);
       hlsRef.current?.destroy();
       hlsRef.current = null;

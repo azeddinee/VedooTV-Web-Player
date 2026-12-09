@@ -78,6 +78,7 @@ interface PipeOptions {
   /** When set, HLS manifests are rewritten so segments loop back to the proxy. */
   manifestConnectionId?: string | null;
   downloadName?: string | null;
+  headersTimeoutMs?: number;
 }
 
 async function readBodyCapped(response: { body: AsyncIterable<Uint8Array> }, cap: number): Promise<Buffer> {
@@ -133,6 +134,16 @@ async function pipeUpstreamToReply(
       continue;
     }
     break;
+  }
+
+  if (upstream.statusCode < 200 || upstream.statusCode >= 300) {
+    await upstream.body.dump().catch(() => undefined);
+    throw invalidResponseError(`Provider returned HTTP ${upstream.statusCode}.`);
+  }
+
+  if (upstream.statusCode < 200 || upstream.statusCode >= 300) {
+    await upstream.body.dump().catch(() => undefined);
+    throw invalidResponseError(`Provider returned HTTP ${upstream.statusCode}.`);
   }
 
   const upstreamContentType = Array.isArray(upstream.headers['content-type'])
@@ -311,7 +322,7 @@ export async function playbackRoutes(app: FastifyInstance, options: RouteOptions
     if (!Number.isInteger(duration) || duration < 1 || duration > 1440) throw validationError('Invalid catch-up duration.');
     const directUrl = buildTimeshiftStreamUrl(session, channelId, duration, start, 'ts');
     await assertStreamOriginAllowed(directUrl, options);
-    await pipeUpstreamToReply(request, reply, directUrl, { allowPrivateHosts: options.allowPrivateHosts, manifestConnectionId: null });
+    await pipeUpstreamToReply(request, reply, directUrl, { allowPrivateHosts: options.allowPrivateHosts, manifestConnectionId: null, headersTimeoutMs: 12_000 });
   });
 
   /**
