@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, RotateCw, Settings } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Pause, Play, PictureInPicture2, RotateCcw, RotateCw, Settings } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { usePlayback, type PlaybackErrorCode } from './usePlayback';
 
@@ -26,7 +26,8 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
   const [isPlaying, setIsPlaying] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsSection, setSettingsSection] = useState<'root' | 'subtitles' | 'audio'>('root');
+  const [settingsSection, setSettingsSection] = useState<'root' | 'subtitles' | 'audio' | 'speed'>('root');
+  const [playbackRate, setPlaybackRate] = useState(1);
   const controlsHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const {
     phase,
@@ -162,7 +163,7 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
 
   return (
     <div className="relative aspect-video w-full overflow-hidden bg-black" onDoubleClick={handlePlayerDoubleClick} onMouseMove={revealControls} onMouseLeave={hideControls} onTouchStart={revealControls}>
-      <video ref={videoRef} controls playsInline autoPlay className="h-full w-full" />
+      <video ref={videoRef} playsInline autoPlay className="h-full w-full" />
 
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-2.5 transition-all duration-300 ${controlVisibilityClass}`}>
         <div className="flex min-w-0 items-center gap-2">
@@ -170,12 +171,16 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
           {phase === 'loading' && <span className="inline-flex items-center rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white/70">{t.playback.loading}</span>}
         </div>
 
-        <div className="pointer-events-auto relative flex items-center justify-end">
-                      <button type="button" onClick={() => { setSettingsOpen((open) => !open); setSettingsSection('root'); revealControls(); }} aria-label="Playback settings" aria-expanded={settingsOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition hover:bg-black/80">
-              <Settings className="h-5 w-5" aria-hidden />
-            </button>
+        <div className="pointer-events-none" />
+      </div>
+
+      <div className={`pointer-events-auto absolute bottom-3 right-3 z-30 transition-all duration-300 ${controlVisibilityClass}`}>
+        <div className="relative">
+          <button type="button" onClick={() => { setSettingsOpen((open) => !open); setSettingsSection('root'); revealControls(); }} aria-label="Playback settings" aria-expanded={settingsOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-lg backdrop-blur-md transition hover:bg-black/85">
+            <Settings className="h-5 w-5" aria-hidden />
+          </button>
           {settingsOpen && (
-            <div className="absolute right-0 top-12 z-40 w-64 overflow-hidden rounded-xl border border-white/10 bg-[#181818]/95 p-1.5 text-white shadow-2xl backdrop-blur-xl">
+            <div className="absolute bottom-12 right-0 z-40 w-64 overflow-hidden rounded-xl border border-white/10 bg-[#181818]/95 p-1.5 text-white shadow-2xl backdrop-blur-xl">
               {settingsSection === 'root' ? (
                 <div className="space-y-0.5">
                   {subtitleTracks.length > 0 && (
@@ -190,13 +195,15 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
                       <span className="flex min-w-0 items-center gap-2 text-xs text-white/60"><span className="max-w-24 truncate">{audioTracks.find((track) => track.id === activeAudioTrack)?.name ?? 'Default'}</span><ChevronRight className="h-4 w-4 shrink-0" /></span>
                     </button>
                   )}
-                  {subtitleTracks.length === 0 && audioTracks.length <= 1 && <p className="px-3 py-3 text-xs text-white/55">No alternate audio or subtitles available</p>}
+                  <button type="button" onClick={() => setSettingsSection('speed')} className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm transition hover:bg-white/10"><span>Playback speed</span><span className="flex items-center gap-2 text-xs text-white/60">{playbackRate === 1 ? 'Normal' : `${playbackRate}×`}<ChevronRight className="h-4 w-4" /></span></button>
+                  <button type="button" onClick={() => { const video = videoRef.current; if (video && document.pictureInPictureEnabled && !video.disablePictureInPicture) void (document.pictureInPictureElement ? document.exitPictureInPicture() : video.requestPictureInPicture()).catch(() => undefined); setSettingsOpen(false); }} disabled={!document.pictureInPictureEnabled || Boolean(videoRef.current?.disablePictureInPicture)} className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm transition hover:bg-white/10 disabled:opacity-40"><span>Picture-in-picture</span><PictureInPicture2 className="h-4 w-4 text-white/65" /></button>
+                  {subtitleTracks.length === 0 && audioTracks.length <= 1 && <p className="px-3 pb-2 pt-1 text-[11px] text-white/40">No alternate tracks detected</p>}
                 </div>
               ) : (
                 <>
                   <div className="flex items-center gap-2 border-b border-white/10 px-2 pb-2 pt-1">
                     <button type="button" onClick={() => setSettingsSection('root')} aria-label="Back to settings" className="rounded-full p-1.5 transition hover:bg-white/10"><ChevronLeft className="h-4 w-4" /></button>
-                    <span className="text-sm font-semibold">{settingsSection === 'subtitles' ? 'Subtitles/CC' : 'Audio track'}</span>
+                    <span className="text-sm font-semibold">{settingsSection === 'subtitles' ? 'Subtitles/CC' : settingsSection === 'audio' ? 'Audio track' : 'Playback speed'}</span>
                   </div>
                   <div className="max-h-56 overflow-y-auto py-1">
                     {settingsSection === 'subtitles' && (
@@ -215,6 +222,9 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
                       <button key={track.id} type="button" onClick={() => { selectAudioTrack(track.id); setSettingsOpen(false); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-white/10">
                         <span className="w-4">{activeAudioTrack === track.id ? <Check className="h-4 w-4" /> : null}</span><span className="truncate">{track.name}</span>
                       </button>
+                    ))}
+                    {settingsSection === 'speed' && [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
+                      <button key={rate} type="button" onClick={() => { const video = videoRef.current; if (video) video.playbackRate = rate; setPlaybackRate(rate); setSettingsOpen(false); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-white/10"><span className="w-4">{playbackRate === rate ? <Check className="h-4 w-4" /> : null}</span><span>{rate === 1 ? 'Normal' : `${rate}×`}</span></button>
                     ))}
                   </div>
                 </>
