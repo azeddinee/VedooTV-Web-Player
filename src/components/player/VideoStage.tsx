@@ -171,11 +171,9 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
         </div>
 
         <div className="pointer-events-auto relative flex items-center justify-end">
-          {true && (
-            <button type="button" onClick={() => { setSettingsOpen((open) => !open); setSettingsSection('root'); revealControls(); }} aria-label="Playback settings" aria-expanded={settingsOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition hover:bg-black/80">
+                      <button type="button" onClick={() => { setSettingsOpen((open) => !open); setSettingsSection('root'); revealControls(); }} aria-label="Playback settings" aria-expanded={settingsOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition hover:bg-black/80">
               <Settings className="h-5 w-5" aria-hidden />
             </button>
-          )}
           {settingsOpen && (
             <div className="absolute right-0 top-12 z-40 w-64 overflow-hidden rounded-xl border border-white/10 bg-[#181818]/95 p-1.5 text-white shadow-2xl backdrop-blur-xl">
               {settingsSection === 'root' ? (
@@ -224,7 +222,7 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
             </div>
           )}
         </div>
-            </div>
+      </div>
 
       <div className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-3 transition-all duration-300 ${controlVisibilityClass}`}>
         <div className="pointer-events-auto flex items-center gap-6 sm:gap-8">
