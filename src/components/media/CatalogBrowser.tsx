@@ -102,7 +102,7 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
         ? <div className="flex items-center justify-center rounded-[12px] border border-line bg-surface px-6 py-14 text-center"><p className="text-[13px] text-white/46">{isSearchMode ? <>{t.catalog.noResults} <span className="font-medium text-white">“{debouncedQuery}”</span></> : 'No content in this category yet.'}</p></div>
         : <>
           {isSearchMode && <p className="mb-3 text-[11px] font-medium text-white/46">{interpolate(t.catalog.resultsCount, { count: totalMatches })}{totalMatches > MAX_SEARCH_RESULTS ? ` · ${t.catalog.truncatedNote}` : ''}</p>}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4">{renderCards(visibleItems)}</div>
+          <div className={type === 'tv' ? 'flex flex-col gap-2' : 'grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4'}>{renderCards(visibleItems)}</div>
         </>)}
       <div ref={sentinelRef} className="h-8" aria-hidden />
     </section>
