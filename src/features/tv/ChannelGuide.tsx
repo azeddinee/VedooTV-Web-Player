@@ -47,7 +47,7 @@ export function ChannelGuide({ connectionId, channelId, onReplay }: Props) {
       : failed ? <p className="text-[11px] text-white/35">Guide unavailable</p>
       : programs.length || currentProgram ? <>
         <div className="mb-2 rounded-lg border border-accent/35 bg-accent/[0.09] px-2 py-2.5">
-          <div className="mb-1 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-accent"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> On Now <span className="ml-auto text-white/45">Always visible</span></div>
+          <div className="mb-1 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-accent"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> On Now</div>
           {currentProgram ? <div className="flex items-center gap-2 text-[11px]"><span className="w-[76px] shrink-0 text-accent/80"><Clock3 className="mr-1 inline h-3 w-3" />{formatTime(currentProgram.start)}</span><div className="min-w-0 flex-1"><p className="line-clamp-2 font-semibold text-white">{currentProgram.title}</p>{currentProgram.description && <p className="mt-0.5 line-clamp-1 text-[10px] text-white/40">{currentProgram.description}</p>}</div></div> : <p className="text-[11px] text-white/40">No programme currently listed.</p>}
         </div>
         <div className="scroll-slim max-h-[260px] space-y-2 overflow-y-auto pr-1">

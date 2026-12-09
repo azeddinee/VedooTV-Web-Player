@@ -24,7 +24,7 @@ interface CardProps { key: string; title: string; imageUrl: string | null; subti
 type OpenPlayerFn = (kind: 'channel' | 'movie', id: string, name: string) => void;
 
 function cardPropsFor(item: CatalogItem, onSelectSeries: ((series: SeriesSummary) => void) | undefined, onSelectMovie: ((movie: Movie) => void) | undefined, onOpenPlayer: OpenPlayerFn): CardProps {
-  if ('epgId' in item) return { key: `tv-${item.id}`, title: item.name, imageUrl: item.logo, subtitle: item.number === null ? null : `#${item.number}`, badge: null, onClick: () => onOpenPlayer('channel', item.id, item.name) };
+  if ('epgId' in item) return { key: `tv-${item.id}`, title: item.name, imageUrl: item.logo, subtitle: null, badge: null, onClick: () => onOpenPlayer('channel', item.id, item.name) };
   if ('cover' in item) return { key: `series-${item.id}`, title: item.name, imageUrl: item.cover, subtitle: item.genre, badge: item.rating, onClick: onSelectSeries ? () => onSelectSeries(item) : undefined };
   return { key: `movie-${item.id}`, title: item.name, imageUrl: item.logo, subtitle: null, badge: item.rating, onClick: onSelectMovie ? () => onSelectMovie(item) : () => onOpenPlayer('movie', item.id, item.name) };
 }
