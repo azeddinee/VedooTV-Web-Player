@@ -1,4 +1,4 @@
-import { Loader2, LogOut, MonitorPlay, PlugZap } from 'lucide-react';
+import { Loader2, LogOut, PlugZap } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { useConnectionStore } from '../../stores/connection-store';
 import { StatusPill } from './StatusPill';
@@ -26,13 +26,7 @@ export function ConnectionBar() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-app/90 backdrop-blur-2xl">
       <div className="mx-auto flex max-w-[1480px] items-center gap-3 px-4 py-3 sm:px-6 lg:px-10">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-fg shadow-[0_0_26px_rgba(97,229,255,0.18)]">
-          <MonitorPlay className="h-[18px] w-[18px]" aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-[15px] font-bold leading-tight tracking-tight text-white">VedooTV</p>
-          <p className="mt-0.5 hidden text-[9px] font-semibold tracking-[0.2em] text-accent/70 sm:block">ENTERTAINMENT WITHOUT LIMITS</p>
-        </div>
+        <img src="/logovedootv.png" alt="VedooTV" className="h-9 w-auto max-w-[148px] shrink-0 object-contain" />
 
         <div className="ml-auto flex items-center gap-2.5">
           <LanguageSwitcher />

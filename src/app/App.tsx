@@ -4,7 +4,6 @@ import { I18nProvider } from '../i18n/I18nProvider';
 import { useI18n } from '../i18n/useI18n';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ConnectionBar } from '../components/connection/ConnectionBar';
-import { AccountBar } from '../components/account/AccountBar';
 import { NavigationTabs, type CatalogTab } from '../components/navigation/NavigationTabs';
 import { useConnectionStore } from '../stores/connection-store';
 import { AppFooter } from '../components/navigation/AppFooter';
@@ -20,6 +19,7 @@ function ConnectPrompt() {
   const connectVedooTV = useConnectionStore((state) => state.connectVedooTV);
   const errorCode = useConnectionStore((state) => state.errorCode);
   const errorMessage = useConnectionStore((state) => state.errorMessage);
+  const needsSubscription = errorCode === 'ACCOUNT_DISABLED';
 
   async function handleConnect(): Promise<void> {
     const connected = await connectVedooTV();
@@ -41,22 +41,23 @@ function ConnectPrompt() {
             VedooTV Player
           </span>
           <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl">
-            Entertainment.
-            <span className="block text-accent">Without limits.</span>
+            {needsSubscription ? 'Your subscription is waiting.' : 'Entertainment.'}
+            <span className="block text-accent">{needsSubscription ? 'Unlock VedooTV.' : 'Without limits.'}</span>
           </h1>
           <p className="mt-5 max-w-lg text-sm leading-7 text-white/60 sm:text-base">
-            Live TV, movies and series come together in one seamless streaming experience.
-            Pick up where you left off and enjoy your entertainment on your terms.
+            {needsSubscription
+              ? 'An active VedooTV subscription is required to watch live TV, movies and series. Choose a plan to start streaming.'
+              : 'Live TV, movies and series come together in one seamless streaming experience. Pick up where you left off and enjoy your entertainment on your terms.'}
           </p>
           <button
             type="button"
-            onClick={() => void handleConnect()}
+            onClick={() => needsSubscription ? window.location.assign('https://dash.vedootv.com/dashboard/subscription') : void handleConnect()}
             className="mt-8 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-fg shadow-[0_8px_30px_rgba(97,229,255,0.16)] transition hover:-translate-y-0.5 hover:bg-accent/90"
           >
             <PlugZap className="h-4 w-4" aria-hidden />
-            Sign in with VedooTV
+            {needsSubscription ? 'View subscription plans' : 'Try again'}
           </button>
-          <p className="mt-3 text-[11px] text-white/35">Use your VedooTV account to unlock your active subscription.</p>
+          <p className="mt-3 text-[11px] text-white/35">{needsSubscription ? 'Already subscribed? Make sure you are using the correct VedooTV account.' : 'Your VedooTV account will connect automatically when you are signed in.'}</p>
           {errorCode !== null && errorCode !== 'AUTH_FAILED' && (
             <p role="alert" className="mt-3 max-w-md text-xs text-amber-300">{errorMessage ?? t.errors[errorCode] ?? t.errors.UNKNOWN}</p>
           )}
@@ -109,7 +110,6 @@ function Shell() {
   const [activeTab, setActiveTab] = useState<CatalogTab>('tv');
   const status = useConnectionStore((state) => state.status);
   const connectionId = useConnectionStore((state) => state.connectionId);
-  const account = useConnectionStore((state) => state.account);
   const connectVedooTV = useConnectionStore((state) => state.connectVedooTV);
   const autoConnectStarted = useRef(false);
   const isConnected = status === 'connected' && connectionId !== null;
@@ -117,14 +117,20 @@ function Shell() {
   useEffect(() => {
     if (autoConnectStarted.current) return;
     autoConnectStarted.current = true;
-    void connectVedooTV();
+    void (async () => {
+      const connected = await connectVedooTV();
+      if (!connected && useConnectionStore.getState().errorCode === 'AUTH_FAILED') {
+        window.location.assign(
+          import.meta.env.VITE_VEDOOTV_LOGIN_URL || 'https://dash.vedootv.com/player-login',
+        );
+      }
+    })();
   }, [connectVedooTV]);
 
   return (
     <div className="min-h-dvh">
       <ConnectionBar />
       <main className="mx-auto max-w-[1480px] space-y-7 px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
-        {account !== null && <AccountBar account={account} />}
         <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
           <aside className="shrink-0 lg:w-[88px]">
             <div className="lg:sticky lg:top-28">
