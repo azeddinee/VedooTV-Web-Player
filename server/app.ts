@@ -28,7 +28,7 @@ export function buildApp(options: AppOptions) {
     allowPrivateHosts: options.allowPrivateHosts,
     allowInsecureTls: options.allowInsecureTls,
   });
-  void app.register(catalogRoutes);
+  void app.register(catalogRoutes, { allowPrivateHosts: options.allowPrivateHosts });
   if (process.env.ALLOW_DIRECT_XTREAM_CONNECTIONS === '1') {
     void app.register(playlistRoutes, {
       allowPrivateHosts: options.allowPrivateHosts,
