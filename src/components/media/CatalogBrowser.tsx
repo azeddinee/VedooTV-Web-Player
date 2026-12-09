@@ -39,19 +39,25 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
   const isSearchMode = query.length >= MIN_QUERY_LENGTH;
   const openPlayer = usePlayerStore((state) => state.open);
   const ensureStreams = useCatalogStore((state) => state.ensureStreams);
+  const ensureAllStreams = useCatalogStore((state) => state.ensureAllStreams);
   const activeCategoryId = useCatalogStore((state) => state.activeCategoryId[type]);
   const categoryEntry = useCatalogStore((state) => activeCategoryId ? state.streams[`${type}:${activeCategoryId}`] : undefined);
+  const allEntry = useCatalogStore((state) => state.streams[`${type}:all`]);
+  const displayedEntry = isSearchMode ? allEntry : categoryEntry;
 
   useEffect(() => {
     if (activeCategoryId) void ensureStreams(type, activeCategoryId);
   }, [type, connectionId, activeCategoryId, ensureStreams]);
+  useEffect(() => {
+    if (isSearchMode) void ensureAllStreams(type);
+  }, [type, connectionId, isSearchMode, ensureAllStreams]);
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [type, activeCategoryId, query]);
 
-  const categoryItems = categoryEntry?.status === 'success' && categoryEntry.data ? categoryEntry.data : [];
+  const sourceItems = displayedEntry?.status === 'success' && displayedEntry.data ? displayedEntry.data : [];
   const results = useMemo(() => {
-    if (!isSearchMode) return categoryItems;
-    return categoryItems.filter((item) => normalizeForSearch(item.name).includes(query));
-  }, [isSearchMode, categoryItems, query]);
+    if (!isSearchMode) return sourceItems;
+    return sourceItems.filter((item) => normalizeForSearch(item.name).includes(query));
+  }, [isSearchMode, sourceItems, query]);
   const totalMatches = results.length;
   const visibleItems = useMemo(
     () => results.slice(0, isSearchMode ? MAX_SEARCH_RESULTS : results.length).slice(0, visibleCount),
@@ -70,7 +76,7 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
     }, { rootMargin: '100px 0px' });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [isSearchMode, totalMatches, visibleCount, categoryEntry?.status]);
+  }, [isSearchMode, totalMatches, visibleCount, displayedEntry?.status]);
 
   const searchPlaceholder = type === 'tv' ? t.catalog.searchChannels : type === 'movies' ? t.catalog.searchMovies : t.catalog.searchSeries;
   const renderCards = (items: CatalogItem[]) => items.map((item) => {
@@ -86,9 +92,9 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
     </div>
     <CategoryRail type={type} connectionId={connectionId} />
     <section className="min-w-0 flex-1" aria-live="polite">
-      {(categoryEntry === undefined || categoryEntry.status === 'idle' || categoryEntry.status === 'loading') && <GridSkeleton variant={variant} />}
-      {categoryEntry?.status === 'error' && <ErrorState onRetry={() => activeCategoryId && void ensureStreams(type, activeCategoryId)} />}
-      {categoryEntry?.status === 'success' && (totalMatches === 0
+      {(displayedEntry === undefined || displayedEntry.status === 'idle' || displayedEntry.status === 'loading') && <GridSkeleton variant={variant} />}
+      {displayedEntry?.status === 'error' && <ErrorState onRetry={() => isSearchMode ? void ensureAllStreams(type) : activeCategoryId && void ensureStreams(type, activeCategoryId)} />}
+      {displayedEntry?.status === 'success' && (totalMatches === 0
         ? <div className="flex items-center justify-center rounded-[12px] border border-line bg-surface px-6 py-14 text-center"><p className="text-[13px] text-white/46">{isSearchMode ? <>{t.catalog.noResults} <span className="font-medium text-white">“{debouncedQuery}”</span></> : 'No content in this category yet.'}</p></div>
         : <>
           {isSearchMode && <p className="mb-3 text-[11px] font-medium text-white/46">{interpolate(t.catalog.resultsCount, { count: totalMatches })}{totalMatches > MAX_SEARCH_RESULTS ? ` · ${t.catalog.truncatedNote}` : ''}</p>}
