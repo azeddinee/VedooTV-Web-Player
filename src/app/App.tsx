@@ -4,7 +4,7 @@ import { I18nProvider } from '../i18n/I18nProvider';
 import { useI18n } from '../i18n/useI18n';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ConnectionBar } from '../components/connection/ConnectionBar';
-import type { CatalogTab } from '../components/navigation/NavigationTabs';
+import { NavigationTabs, type CatalogTab } from '../components/navigation/NavigationTabs';
 import { useConnectionStore } from '../stores/connection-store';
 import { AppFooter } from '../components/navigation/AppFooter';
 import { ScrollToTopButton } from '../components/navigation/ScrollToTopButton';
@@ -130,15 +130,14 @@ function Shell() {
   return (
     <div className="min-h-dvh">
       <ConnectionBar />
-      <main className="mx-auto max-w-[1480px] space-y-7 px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
-        <section className="min-w-0 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+      <main className="mx-auto max-w-[1480px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
+        <div className="grid gap-6 lg:grid-cols-[88px_minmax(0,1fr)] lg:gap-8">
+          <aside className="lg:sticky lg:top-8 lg:self-start">
+            <NavigationTabs active={activeTab} onChange={setActiveTab} />
+          </aside>
+          <section className="min-w-0 space-y-6">
+            <div className="border-b border-line pb-4">
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{t.nav[activeTab]}</h1>
-              <select aria-label="Choose library" value={activeTab} onChange={(event) => setActiveTab(event.target.value as CatalogTab)} className="rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-white outline-none transition focus:border-accent/50">
-                <option value="tv">{t.nav.tv}</option>
-                <option value="movies">{t.nav.movies}</option>
-                <option value="series">{t.nav.series}</option>
-              </select>
             </div>
             {!isConnected ? (
               <ConnectPrompt />
@@ -157,7 +156,8 @@ function Shell() {
                 {activeTab === 'series' && <SeriesPage connectionId={connectionId} />}
               </Suspense>
             )}
-        </section>
+          </section>
+        </div>
       </main>
       <AppFooter />
       <Suspense fallback={null}><PlayerModal /></Suspense>
