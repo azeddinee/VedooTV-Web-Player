@@ -146,7 +146,7 @@ function ModalSurface(): ReactNode {
           extension={replay?.channelId === target.id ? replay.extension : targets.data.extension}
           isLive={replay?.channelId !== target.id && targets.data.kind === 'live'}
           startAt={target.kind === 'channel' || replay?.channelId === target.id ? 0 : resumeRef.current.time}
-          onProgress={(currentTime, duration) => { if (target.kind !== 'channel' && replay?.channelId !== target.id) saveProgress({ id: target.id, catalogType: target.catalogType, kind: target.kind === 'episode' ? 'episode' : 'movie', name: target.name, image: null, currentTime, duration: Number.isFinite(duration) ? duration : 0 }); }}
+          onProgress={(currentTime, duration) => { if (target.kind !== 'channel' && replay?.channelId !== target.id) saveProgress({ id: target.id, catalogType: target.catalogType, kind: target.kind === 'episode' ? 'episode' : 'movie', name: target.name, image: target.image ?? movie.data?.coverBig ?? null, currentTime, duration: Number.isFinite(duration) ? duration : 0 }); }}
         />
       )}
 

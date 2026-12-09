@@ -20,4 +20,4 @@ export type CatalogItem = Channel | Movie | SeriesSummary;
 export interface StreamTargets { kind: 'live' | 'movie' | 'series'; id: string; extension: string; proxyUrl: string; }
 export interface EpisodeRef { id: string; title: string; }
 export type PlayerKind = 'channel' | 'movie' | 'episode';
-export interface PlayRequest { kind: PlayerKind; catalogType: CatalogType; id: string; name: string; seriesContext?: { episodes: EpisodeRef[]; index: number }; }
+export interface PlayRequest { kind: PlayerKind; catalogType: CatalogType; id: string; name: string; image?: string | null; seriesContext?: { episodes: EpisodeRef[]; index: number }; }

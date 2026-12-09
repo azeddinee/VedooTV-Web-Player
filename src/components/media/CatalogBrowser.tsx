@@ -22,12 +22,12 @@ interface CatalogBrowserProps {
   onSelectMovie?: (movie: Movie) => void;
 }
 interface CardProps { key: string; title: string; imageUrl: string | null; subtitle: string | null; badge: string | null; onClick?: () => void; }
-type OpenPlayerFn = (kind: 'channel' | 'movie', id: string, name: string) => void;
+type OpenPlayerFn = (kind: 'channel' | 'movie', id: string, name: string, image?: string | null) => void;
 
 function cardPropsFor(item: CatalogItem, onSelectSeries: ((series: SeriesSummary) => void) | undefined, onSelectMovie: ((movie: Movie) => void) | undefined, onOpenPlayer: OpenPlayerFn): CardProps {
-  if ('epgId' in item) return { key: `tv-${item.id}`, title: item.name, imageUrl: item.logo, subtitle: null, badge: null, onClick: () => onOpenPlayer('channel', item.id, item.name) };
+  if ('epgId' in item) return { key: `tv-${item.id}`, title: item.name, imageUrl: item.logo, subtitle: null, badge: null, onClick: () => onOpenPlayer('channel', item.id, item.name, item.logo) };
   if ('cover' in item) return { key: `series-${item.id}`, title: item.name, imageUrl: item.cover, subtitle: item.genre, badge: item.rating, onClick: onSelectSeries ? () => onSelectSeries(item) : undefined };
-  return { key: `movie-${item.id}`, title: item.name, imageUrl: item.logo, subtitle: null, badge: item.rating, onClick: onSelectMovie ? () => onSelectMovie(item) : () => onOpenPlayer('movie', item.id, item.name) };
+  return { key: `movie-${item.id}`, title: item.name, imageUrl: item.logo, subtitle: null, badge: item.rating, onClick: onSelectMovie ? () => onSelectMovie(item) : () => onOpenPlayer('movie', item.id, item.name, item.logo) };
 }
 
 export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, onSelectMovie }: CatalogBrowserProps) {
@@ -67,7 +67,7 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
     [results, visibleCount, isSearchMode],
   );
 
-  const handleOpenPlayer = useCallback<OpenPlayerFn>((kind, id, name) => openPlayer({ kind, catalogType: type, id, name }), [openPlayer, type]);
+  const handleOpenPlayer = useCallback<OpenPlayerFn>((kind, id, name, image) => openPlayer({ kind, catalogType: type, id, name, image }), [openPlayer, type]);
 
   useEffect(() => {
     const node = sentinelRef.current;

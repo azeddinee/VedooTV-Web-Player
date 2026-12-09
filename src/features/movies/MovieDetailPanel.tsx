@@ -34,7 +34,7 @@ export function MovieDetailPanel({ summary, connectionId, onBack }: Props) {
               {detail.genre && <span>{detail.genre}</span>}
               {detail.rating && <span className="inline-flex items-center gap-1"><Star className="h-3.5 w-3.5 text-amber-300" />{detail.rating}</span>}
             </div>
-            <button type="button" onClick={() => openPlayer({ kind: 'movie', catalogType: 'movies', id: summary.id, name: detail.name || summary.name })} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-fg shadow-lg shadow-cyan-950/30 transition hover:-translate-y-0.5 hover:bg-accent/90"><Play className="h-4 w-4 fill-current" />Start Watching</button>
+            <button type="button" onClick={() => openPlayer({ kind: 'movie', catalogType: 'movies', id: summary.id, name: detail.name || summary.name, image: detail.coverBig || summary.logo })} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-fg shadow-lg shadow-cyan-950/30 transition hover:-translate-y-0.5 hover:bg-accent/90"><Play className="h-4 w-4 fill-current" />Start Watching</button>
           </div>
         </div>
       </div>
