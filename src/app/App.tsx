@@ -140,7 +140,6 @@ function Shell() {
           <section className="min-w-0 flex-1 space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">Explore VedooTV</p>
                 <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{t.nav[activeTab]}</h1>
               </div>
             </div>

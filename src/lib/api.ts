@@ -15,6 +15,7 @@ import type {
   EpgProgram,
 } from '../types/models';
 import { normalizeRating } from './rating';
+import { cleanCatalogTitle } from './text';
 
 const API_BASE: string = import.meta.env.VITE_API_URL ?? '/api';
 const CONNECTION_ID_HEADER = 'x-connection-id';
@@ -188,7 +189,7 @@ const categorySchema = z.object({
 
 const channelSchema = z.object({
   id: z.string(),
-  name: z.string(),
+  name: z.string().transform(cleanCatalogTitle),
   logo: z.string().nullable(),
   categoryId: z.string(),
   epgId: z.string().nullable(),
@@ -197,7 +198,7 @@ const channelSchema = z.object({
 
 const movieSchema = z.object({
   id: z.string(),
-  name: z.string(),
+  name: z.string().transform(cleanCatalogTitle),
   logo: z.string().nullable(),
   categoryId: z.string(),
   extension: z.string().nullable(),
@@ -209,7 +210,7 @@ const movieSchema = z.object({
 
 const seriesSummarySchema = z.object({
   id: z.string(),
-  name: z.string(),
+  name: z.string().transform(cleanCatalogTitle),
   cover: z.string().nullable(),
   categoryId: z.string(),
   plot: z.string().nullable(),
@@ -238,7 +239,7 @@ const episodeSchema = z.object({
 
 const seriesDetailSchema = z.object({
   id: z.string(),
-  name: z.string(),
+  name: z.string().transform(cleanCatalogTitle),
   cover: z.string().nullable(),
   plot: z.string().nullable(),
   genre: z.string().nullable(),
@@ -347,7 +348,7 @@ const streamTargetsSchema = z.object({
 
 const vodDetailSchema = z.object({
   id: z.string(),
-  name: z.string(),
+  name: z.string().transform(cleanCatalogTitle),
   coverBig: z.string().nullable(),
   plot: z.string().nullable(),
   cast: z.string().nullable(),

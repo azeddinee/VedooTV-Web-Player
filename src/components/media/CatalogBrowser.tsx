@@ -7,7 +7,6 @@ import { useI18n } from '../../i18n/useI18n';
 import { interpolate } from '../../i18n/dictionaries';
 import type { CatalogItem, CatalogType, Movie, SeriesSummary } from '../../types/models';
 import { normalizeForSearch } from '../../lib/text';
-import { CategoryRail } from '../navigation/CategoryRail';
 import { MediaCard, type CardVariant } from './MediaCard';
 import { EmptyState, ErrorState, GridSkeleton } from './StatusViews';
 const PAGE_SIZE = 28;
@@ -34,33 +33,20 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
   const query = normalizeForSearch(debouncedQuery);
   const isSearchMode = query.length >= MIN_QUERY_LENGTH;
   const openPlayer = usePlayerStore((state) => state.open);
-  const categories = useCatalogStore((state) => state.categories[type]);
-  const activeId = useCatalogStore((state) => state.activeCategoryId[type]);
-  const selectCategory = useCatalogStore((state) => state.selectCategory);
-  const ensureStreams = useCatalogStore((state) => state.ensureStreams);
   const ensureAllStreams = useCatalogStore((state) => state.ensureAllStreams);
   const allEntry = useCatalogStore((state) => state.streams[`${type}:all`]);
-  const streamsEntry = useCatalogStore((state) => activeId === null ? undefined : state.streams[`${type}:${activeId}`]);
-  const activeCategoryName = categories.data?.find((category) => category.id === activeId)?.name ?? (type === 'tv' ? 'Live TV' : t.nav[type]);
-  useEffect(() => { if (isSearchMode) void ensureAllStreams(type); }, [isSearchMode, type, ensureAllStreams]);
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [type, activeId, query]);
+  useEffect(() => { void ensureAllStreams(type); }, [type, connectionId, ensureAllStreams]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [type, query]);
   const results = useMemo(() => {
     if (!isSearchMode || allEntry?.status !== 'success' || allEntry.data === null) return [];
     return allEntry.data.filter((item) => normalizeForSearch(item.name).includes(query));
   }, [isSearchMode, allEntry, query]);
   const totalMatches = results.length;
   const visibleResults = useMemo(() => results.slice(0, MAX_SEARCH_RESULTS).slice(0, visibleCount), [results, visibleCount]);
-  const categoryItems = streamsEntry?.status === 'success' && streamsEntry.data ? streamsEntry.data : [];
+  const categoryItems = allEntry?.status === 'success' && allEntry.data ? allEntry.data : [];
   const visibleItems = useMemo(() => categoryItems.slice(0, visibleCount), [categoryItems, visibleCount]);
-  const handleSelectCategory = useCallback((categoryId: string) => { setRawQuery(''); selectCategory(type, categoryId); }, [type, selectCategory]);
   const handleOpenPlayer = useCallback<OpenPlayerFn>((kind, id, name) => openPlayer({ kind, catalogType: type, id, name }), [openPlayer, type]);
   useEffect(() => {
-    if (categories.status === 'success' && activeId === null && (categories.data?.length ?? 0) > 0) {
-      const first = categories.data?.[0]; if (first) selectCategory(type, first.id);
-    }
-  }, [categories, activeId, type, selectCategory]);
-  useEffect(() => {
-    if (type === 'tv') return;
     const node = sentinelRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver((entries) => {
@@ -68,13 +54,13 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
     }, { rootMargin: '100px 0px' });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [type, isSearchMode, totalMatches, categoryItems.length, visibleCount]);
+  }, [isSearchMode, totalMatches, categoryItems.length, visibleCount, allEntry?.status]);
   const searchPlaceholder = type === 'tv' ? t.catalog.searchChannels : type === 'movies' ? t.catalog.searchMovies : t.catalog.searchSeries;
   const renderCards = (items: CatalogItem[]) => items.map((item) => {
     const { key, ...props } = cardPropsFor(item, onSelectSeries, onSelectMovie, handleOpenPlayer);
     return <MediaCard key={key} variant={variant} {...props} />;
   });
-  const isGrid = type !== 'tv';
+  const isGrid = true;
   return <div className="space-y-6">
     <div className="relative max-w-[520px]">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" aria-hidden />
@@ -82,8 +68,6 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
       {rawQuery.length > 0 && <button type="button" aria-label={t.catalog.clearSearch} onClick={() => setRawQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 transition hover:bg-hover hover:text-white"><X className="h-4 w-4" /></button>}
     </div>
     <div className="flex flex-col gap-5">
-      <CategoryRail type={type} connectionId={connectionId} onSelectCategory={handleSelectCategory} />
-      {!isSearchMode && <div className="flex items-center justify-between gap-3"><h2 className="text-base font-semibold tracking-tight text-white">{activeCategoryName}</h2>{streamsEntry?.status === 'success' && streamsEntry.data && <span className="text-[11px] text-white/40">{interpolate(t.catalog.resultsCount, { count: streamsEntry.data.length })}</span>}</div>}
       <section className="min-w-0 flex-1" aria-live="polite">
         {isSearchMode ? <>
           {allEntry?.status === 'loading' && <GridSkeleton variant={variant} />}
@@ -93,10 +77,10 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
             <div className={isGrid ? 'grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4' : 'scroll-slim flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 sm:gap-4'}>{renderCards(visibleResults)}</div>
           </>)}
         </> : <>
-          {streamsEntry?.status === 'loading' && <GridSkeleton variant={variant} />}
-          {streamsEntry?.status === 'error' && <ErrorState onRetry={() => activeId !== null && void ensureStreams(type, activeId)} />}
-          {streamsEntry?.status === 'success' && streamsEntry.data !== null && (streamsEntry.data.length === 0 ? <EmptyState /> : <div className={isGrid ? 'grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4' : 'scroll-slim flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 sm:gap-4'}>{renderCards(visibleItems)}</div>)}
-          {(streamsEntry === undefined || streamsEntry.status === 'idle') && <GridSkeleton variant={variant} />}
+          {allEntry?.status === 'loading' && <GridSkeleton variant={variant} />}
+          {allEntry?.status === 'error' && <ErrorState onRetry={() => void ensureAllStreams(type)} />}
+          {allEntry?.status === 'success' && allEntry.data !== null && (allEntry.data.length === 0 ? <EmptyState /> : <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4">{renderCards(visibleItems)}</div>)}
+          {(allEntry === undefined || allEntry.status === 'idle') && <GridSkeleton variant={variant} />}
         </>}
         {isGrid && <div ref={sentinelRef} className="h-8" aria-hidden />}
       </section>
