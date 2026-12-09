@@ -163,7 +163,7 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
 
   return (
     <div className="relative aspect-video w-full overflow-hidden bg-black" onDoubleClick={handlePlayerDoubleClick} onMouseMove={revealControls} onMouseLeave={hideControls} onTouchStart={revealControls}>
-      <video ref={videoRef} playsInline autoPlay className="h-full w-full" />
+      <video ref={videoRef} controls playsInline autoPlay className="h-full w-full" />
 
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-2.5 transition-all duration-300 ${controlVisibilityClass}`}>
         <div className="flex min-w-0 items-center gap-2">
