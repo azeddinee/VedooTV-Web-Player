@@ -182,6 +182,7 @@ export function SeriesDetailPanel({ summary, onBack }: SeriesDetailPanelProps) {
                           catalogType: 'series',
                           id: episode.id,
                           name: episode.title.length > 0 ? episode.title : summary.name,
+                          image: episode.image ?? detail.cover ?? summary.cover,
                           seriesContext: {
                             episodes: detail.episodes.map((item) => ({
                               id: item.id,
