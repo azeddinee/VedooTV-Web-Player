@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, Pause, Play, PictureInPicture2, RotateCcw, RotateCw, Settings } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Maximize, Pause, Play, PictureInPicture2, RotateCcw, RotateCw, Settings, Volume2, VolumeX } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { usePlayback, type PlaybackErrorCode } from './usePlayback';
 
@@ -28,6 +28,9 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<'root' | 'subtitles' | 'audio' | 'speed'>('root');
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [isMuted, setIsMuted] = useState(false);
   const controlsHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const {
     phase,
@@ -60,12 +63,20 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !onProgress) return;
-    const update = () => onProgress(video.currentTime, video.duration);
+    if (!video) return;
+    const update = () => {
+      setCurrentTime(video.currentTime || 0);
+      setDuration(Number.isFinite(video.duration) ? video.duration : 0);
+      onProgress?.(video.currentTime, video.duration);
+    };
     video.addEventListener('timeupdate', update);
+    video.addEventListener('loadedmetadata', update);
+    video.addEventListener('durationchange', update);
     video.addEventListener('pause', update);
     return () => {
       video.removeEventListener('timeupdate', update);
+      video.removeEventListener('loadedmetadata', update);
+      video.removeEventListener('durationchange', update);
       video.removeEventListener('pause', update);
     };
   }, [onProgress]);
@@ -163,7 +174,7 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
 
   return (
     <div className="relative aspect-video w-full overflow-hidden bg-black" onDoubleClick={handlePlayerDoubleClick} onMouseMove={revealControls} onMouseLeave={hideControls} onTouchStart={revealControls}>
-      <video ref={videoRef} controls playsInline autoPlay className="h-full w-full" />
+      <video ref={videoRef} playsInline autoPlay className="h-full w-full" />
 
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-2.5 transition-all duration-300 ${controlVisibilityClass}`}>
         <div className="flex min-w-0 items-center gap-2">
@@ -174,7 +185,21 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
         <div className="pointer-events-none" />
       </div>
 
-      <div className={`pointer-events-auto absolute bottom-8 right-1 z-30 transition-all duration-300 ${controlVisibilityClass}`}>
+      <div className={`pointer-events-auto absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-3 pb-2 pt-5 transition-all duration-300 ${controlVisibilityClass}`}>
+        <input aria-label="Seek" type="range" min={0} max={duration || 1} step={1} value={Math.min(currentTime, duration || 1)} onChange={(event) => { const video = videoRef.current; if (video) video.currentTime = Number(event.target.value); }} disabled={!canSeek} className="mb-1.5 h-1 w-full cursor-pointer accent-white" />
+        <div className="flex h-8 items-center justify-between pr-12 text-white">
+          <div className="flex items-center gap-3 text-xs tabular-nums">
+            <button type="button" onClick={togglePlayPause} aria-label={isPlaying ? 'Pause' : 'Play'} className="rounded p-1 hover:bg-white/15">{isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}</button>
+            <span>{`${Math.floor(currentTime / 3600)}:${String(Math.floor((currentTime % 3600) / 60)).padStart(2, '0')}:${String(Math.floor(currentTime % 60)).padStart(2, '0')} / ${Math.floor(duration / 3600)}:${String(Math.floor((duration % 3600) / 60)).padStart(2, '0')}:${String(Math.floor(duration % 60)).padStart(2, '0')}`}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => { const video = videoRef.current; if (video) { video.muted = !video.muted; setIsMuted(video.muted); } }} aria-label="Toggle mute" className="rounded p-1 hover:bg-white/15">{isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}</button>
+            <button type="button" onClick={() => { const player = videoRef.current?.parentElement; if (player) void (document.fullscreenElement ? document.exitFullscreen() : player.requestFullscreen()).catch(() => undefined); }} aria-label="Fullscreen" className="rounded p-1 hover:bg-white/15"><Maximize className="h-4 w-4" /></button>
+          </div>
+        </div>
+      </div>
+
+      <div className={`pointer-events-auto absolute bottom-2 right-2 z-40 transition-all duration-300 ${controlVisibilityClass}`}>
         <div className="relative">
           <button type="button" onClick={() => { setSettingsOpen((open) => !open); setSettingsSection('root'); revealControls(); }} aria-label="Playback settings" aria-expanded={settingsOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-lg backdrop-blur-md transition hover:bg-black/85">
             <Settings className="h-5 w-5" aria-hidden />
