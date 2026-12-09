@@ -174,7 +174,7 @@ export function VideoStage({ src, extension, isLive, startAt = 0, onProgress }: 
         <div className="pointer-events-none" />
       </div>
 
-      <div className={`pointer-events-auto absolute bottom-3 right-3 z-30 transition-all duration-300 ${controlVisibilityClass}`}>
+      <div className={`pointer-events-auto absolute bottom-1 right-1 z-30 transition-all duration-300 ${controlVisibilityClass}`}>
         <div className="relative">
           <button type="button" onClick={() => { setSettingsOpen((open) => !open); setSettingsSection('root'); revealControls(); }} aria-label="Playback settings" aria-expanded={settingsOpen} className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-lg backdrop-blur-md transition hover:bg-black/85">
             <Settings className="h-5 w-5" aria-hidden />
