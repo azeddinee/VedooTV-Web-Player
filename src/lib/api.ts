@@ -183,7 +183,7 @@ export async function deleteConnection(connectionId: string): Promise<void> {
 
 const categorySchema = z.object({
   id: z.string(),
-  name: z.string(),
+  name: z.string().transform(cleanCatalogTitle),
   parentId: z.string().nullable(),
 });
 
@@ -270,7 +270,7 @@ export async function getCategories(
     signal,
   );
   const parsed = z.object({ items: z.array(categorySchema) }).parse(raw);
-  return parsed.items;
+  return parsed.items.filter((category) => category.name.length > 0);
 }
 
 export async function getStreams(
