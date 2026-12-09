@@ -74,6 +74,8 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
   const hlsRef = useRef<HlsDefault | null>(null);
   const mpegtsRef = useRef<MpegtsDefault.Player | null>(null);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasPlaybackStartedRef = useRef(false);
+  const lastSourceRef = useRef<string | null>(null);
 
   function clearPendingRetry(): void {
     if (retryTimerRef.current !== null) {
@@ -95,6 +97,10 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
     // Non-null from here on (helps closures inside async attach()).
     const video: HTMLVideoElement = element;
     const engine = selectEngine(extension);
+    if (lastSourceRef.current !== src) {
+      lastSourceRef.current = src;
+      hasPlaybackStartedRef.current = false;
+    }
     let disposed = false;
     let autoRetriesUsed = 0;
     let startupTimer: ReturnType<typeof setTimeout> | null = null;
@@ -108,7 +114,10 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
 
     const handleFatal = (code: PlaybackErrorCode): void => {
       if (disposed) return;
-      if (autoRetriesUsed < MAX_AUTO_RETRIES && code !== 'unsupported') {
+      // Never tear down and restart a movie after it has already started.
+      // Providers can emit transient fatal HLS/network errors during playback;
+      // restarting the whole element here creates the repeated play/pause loop.
+      if (!hasPlaybackStartedRef.current && autoRetriesUsed < MAX_AUTO_RETRIES && code !== 'unsupported') {
         const delay = BACKOFF_MS[Math.min(autoRetriesUsed, BACKOFF_MS.length - 1)];
         autoRetriesUsed += 1;
         setState({
@@ -131,6 +140,7 @@ export function usePlayback({ videoRef, src, extension, isLive }: UsePlaybackOpt
 
     const markPlaying = (): void => {
       if (disposed) return;
+      hasPlaybackStartedRef.current = true;
       clearPendingRetry();
       if (startupTimer !== null) { clearTimeout(startupTimer); startupTimer = null; }
       setState({ phase: 'playing', errorCode: undefined, retriesLeft: MAX_AUTO_RETRIES });
