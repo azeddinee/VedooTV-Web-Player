@@ -75,7 +75,7 @@ export function VideoStage({ src, extension, isLive }: VideoStageProps) {
           <button
             type="button"
             onClick={retry}
-            className="inline-flex items-center gap-2 rounded-[10px] bg-white px-4 py-2 text-[13px] font-semibold text-app transition hover:bg-white/90"
+            className="inline-flex items-center gap-2 rounded-[10px] bg-accent px-4 py-2 text-[13px] font-semibold text-accent-fg transition hover:bg-accent/90"
           >
             <RotateCcw className="h-4 w-4" aria-hidden />
             {t.catalog.retry}

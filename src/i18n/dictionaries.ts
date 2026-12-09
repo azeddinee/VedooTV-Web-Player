@@ -3,7 +3,7 @@ import type { ApiErrorCode } from '../types/models';
 export type Locale = 'en' | 'es';
 
 const en = {
-  appName: 'Xtream Media Explorer',
+  appName: 'VedooTV',
   common: {
     cancel: 'Cancel',
     backToTop: 'Back to top',
@@ -144,7 +144,7 @@ export function interpolate(template: string, params: Record<string, string | nu
 export const dictionaries: Record<Locale, Dictionary> = {
   en,
   es: {
-    appName: 'Xtream Media Explorer',
+    appName: 'VedooTV',
     common: {
       cancel: 'Cancel',
       backToTop: 'Back to top',

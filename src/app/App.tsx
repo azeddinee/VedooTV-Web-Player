@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { PlugZap } from 'lucide-react';
+import { Clapperboard, Film, PlugZap, Tv } from 'lucide-react';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { useI18n } from '../i18n/useI18n';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -11,34 +11,102 @@ import { AppFooter } from '../components/navigation/AppFooter';
 import { PlaylistDownloadButton } from '../components/navigation/PlaylistDownloadButton';
 import { ScrollToTopButton } from '../components/navigation/ScrollToTopButton';
 
-// Route-level code splitting: each tab and the player are loaded on demand.
 const TvPage = lazy(() => import('../features/tv/TvPage').then((m) => ({ default: m.TvPage })));
-const MoviesPage = lazy(() =>
-  import('../features/movies/MoviesPage').then((m) => ({ default: m.MoviesPage })),
-);
-const SeriesPage = lazy(() =>
-  import('../features/series/SeriesPage').then((m) => ({ default: m.SeriesPage })),
-);
-const PlayerModal = lazy(() =>
-  import('../components/player/PlayerModal').then((m) => ({ default: m.PlayerModal })),
-);
+const MoviesPage = lazy(() => import('../features/movies/MoviesPage').then((m) => ({ default: m.MoviesPage })));
+const SeriesPage = lazy(() => import('../features/series/SeriesPage').then((m) => ({ default: m.SeriesPage })));
+const PlayerModal = lazy(() => import('../components/player/PlayerModal').then((m) => ({ default: m.PlayerModal })));
 
 function ConnectPrompt() {
   const { t } = useI18n();
+  const connectVedooTV = useConnectionStore((state) => state.connectVedooTV);
+  const errorCode = useConnectionStore((state) => state.errorCode);
+  const errorMessage = useConnectionStore((state) => state.errorMessage);
+
+  async function handleConnect(): Promise<void> {
+    const connected = await connectVedooTV();
+    if (!connected && useConnectionStore.getState().errorCode === 'AUTH_FAILED') {
+      window.location.assign(
+        import.meta.env.VITE_VEDOOTV_LOGIN_URL || 'https://dash.vedootv.com/player-login',
+      );
+    }
+  }
 
   return (
-    <section className="flex min-h-[46vh] items-center justify-center rounded-[12px] border border-line bg-surface">
-      <div className="max-w-sm px-8 py-12 text-center">
-        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.06] border border-line">
-          <PlugZap className="h-5 w-5 text-white/40" aria-hidden />
-        </span>
-        <p className="mt-4 text-[13px] leading-relaxed text-white/56">{t.catalog.connectFirst}</p>
+    <section className="relative isolate min-h-[440px] overflow-hidden rounded-[24px] border border-line bg-surface">
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-36 -z-10 h-[480px] w-[480px] rounded-full bg-accent/[0.09] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute bottom-0 left-0 -z-10 h-64 w-full bg-gradient-to-t from-black/30 to-transparent" />
+      <div className="grid min-h-[440px] items-center gap-10 px-7 py-12 sm:px-12 lg:grid-cols-[1.1fr_0.9fr] lg:px-16">
+        <div className="max-w-xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/[0.08] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+            VedooTV Player
+          </span>
+          <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl">
+            Entertainment.
+            <span className="block text-accent">Without limits.</span>
+          </h1>
+          <p className="mt-5 max-w-lg text-sm leading-7 text-white/60 sm:text-base">
+            Live TV, movies and series come together in one seamless streaming experience.
+            Pick up where you left off and enjoy your entertainment on your terms.
+          </p>
+          <button
+            type="button"
+            onClick={() => void handleConnect()}
+            className="mt-8 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-accent-fg shadow-[0_8px_30px_rgba(97,229,255,0.16)] transition hover:-translate-y-0.5 hover:bg-accent/90"
+          >
+            <PlugZap className="h-4 w-4" aria-hidden />
+            Sign in with VedooTV
+          </button>
+          <p className="mt-3 text-[11px] text-white/35">Use your VedooTV account to unlock your active subscription.</p>
+          {errorCode !== null && errorCode !== 'AUTH_FAILED' && (
+            <p role="alert" className="mt-3 max-w-md text-xs text-amber-300">{errorMessage ?? t.errors[errorCode] ?? t.errors.UNKNOWN}</p>
+          )}
+        </div>
+
+        <div className="relative mx-auto hidden w-full max-w-[440px] lg:block">
+          <div className="absolute inset-8 rounded-full bg-accent/10 blur-3xl" />
+          <div className="relative grid grid-cols-5 gap-3 [transform:perspective(900px)_rotateY(-12deg)_rotateX(3deg)]">
+            <div className="col-span-3 space-y-3">
+              <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#20242d] p-3 shadow-2xl">
+                <div className="flex items-center justify-between text-[10px] font-semibold text-white/60">
+                  <span className="flex items-center gap-2"><Tv className="h-3.5 w-3.5 text-accent" /> LIVE TV</span>
+                  <span className="rounded bg-red-500/90 px-1.5 py-0.5 text-[8px] text-white">LIVE</span>
+                </div>
+                <div className="mt-3 aspect-video rounded-lg bg-gradient-to-br from-slate-700 via-slate-900 to-black p-3">
+                  <div className="flex h-full items-end"><span className="text-xs font-bold tracking-wide text-white">WATCH LIVE</span></div>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#171b23] p-3 shadow-2xl">
+                <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold text-white/65"><Film className="h-3.5 w-3.5 text-accent" /> MOVIES</div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="aspect-[2/3] rounded-lg bg-gradient-to-br from-amber-700 to-red-950" />
+                  <div className="aspect-[2/3] rounded-lg bg-gradient-to-br from-blue-600 to-slate-950" />
+                  <div className="aspect-[2/3] rounded-lg bg-gradient-to-br from-violet-700 to-black" />
+                </div>
+              </div>
+            </div>
+            <div className="col-span-2 mt-10 space-y-3">
+              <div className="rounded-2xl border border-accent/25 bg-[#17252b] p-3 shadow-2xl">
+                <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold text-white/70"><Clapperboard className="h-3.5 w-3.5 text-accent" /> SERIES</div>
+                <div className="aspect-[2/3] rounded-lg bg-gradient-to-br from-emerald-700 via-slate-900 to-black" />
+                <div className="mt-2 h-1.5 w-3/4 rounded-full bg-white/15" />
+                <div className="mt-1.5 h-1.5 w-1/2 rounded-full bg-white/10" />
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+                <div className="h-1.5 w-2/3 rounded-full bg-accent/50" />
+                <div className="mt-2 h-1.5 w-full rounded-full bg-white/10" />
+                <div className="mt-1.5 h-1.5 w-4/5 rounded-full bg-white/10" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
 }
 
 function Shell() {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<CatalogTab>('tv');
   const status = useConnectionStore((state) => state.status);
   const connectionId = useConnectionStore((state) => state.connectionId);
@@ -48,42 +116,44 @@ function Shell() {
   return (
     <div className="min-h-dvh">
       <ConnectionBar />
-
-      <main className="mx-auto max-w-[1280px] space-y-8 px-6 py-8 lg:px-10">
+      <main className="mx-auto max-w-[1480px] space-y-7 px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
         {account !== null && <AccountBar account={account} />}
-
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
-          <NavigationTabs active={activeTab} onChange={setActiveTab} />
-          {isConnected && <PlaylistDownloadButton connectionId={connectionId} type={activeTab} />}
-        </div>
-
-        {!isConnected ? (
-          <ConnectPrompt />
-        ) : (
-          <Suspense
-            fallback={
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
-                {Array.from({ length: 12 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="aspect-[2/3] animate-pulse rounded-[10px] bg-surface"
-                  />
-                ))}
+        <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
+          <aside className="shrink-0 lg:w-[88px]">
+            <div className="lg:sticky lg:top-28">
+              <NavigationTabs active={activeTab} onChange={setActiveTab} />
+            </div>
+          </aside>
+          <section className="min-w-0 flex-1 space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent">Explore VedooTV</p>
+                <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{t.nav[activeTab]}</h1>
               </div>
-            }
-          >
-            {activeTab === 'tv' && <TvPage connectionId={connectionId} />}
-            {activeTab === 'movies' && <MoviesPage connectionId={connectionId} />}
-            {activeTab === 'series' && <SeriesPage connectionId={connectionId} />}
-          </Suspense>
-        )}
+              {isConnected && <PlaylistDownloadButton connectionId={connectionId} type={activeTab} />}
+            </div>
+            {!isConnected ? (
+              <ConnectPrompt />
+            ) : (
+              <Suspense
+                fallback={
+                  <div className="flex gap-4 overflow-hidden pb-3">
+                    {Array.from({ length: 8 }).map((_, index) => (
+                      <div key={index} className="aspect-[2/3] w-[148px] shrink-0 animate-pulse rounded-xl bg-surface sm:w-[168px]" />
+                    ))}
+                  </div>
+                }
+              >
+                {activeTab === 'tv' && <TvPage connectionId={connectionId} />}
+                {activeTab === 'movies' && <MoviesPage connectionId={connectionId} />}
+                {activeTab === 'series' && <SeriesPage connectionId={connectionId} />}
+              </Suspense>
+            )}
+          </section>
+        </div>
       </main>
-
       <AppFooter />
-
-      <Suspense fallback={null}>
-        <PlayerModal />
-      </Suspense>
+      <Suspense fallback={null}><PlayerModal /></Suspense>
       <ScrollToTopButton />
     </div>
   );
@@ -92,9 +162,7 @@ function Shell() {
 export default function App() {
   return (
     <I18nProvider>
-      <ErrorBoundary>
-        <Shell />
-      </ErrorBoundary>
+      <ErrorBoundary><Shell /></ErrorBoundary>
     </I18nProvider>
   );
 }

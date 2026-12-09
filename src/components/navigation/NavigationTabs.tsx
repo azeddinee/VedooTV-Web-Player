@@ -23,7 +23,7 @@ export function NavigationTabs({ active, onChange }: NavigationTabsProps) {
   const { t } = useI18n();
 
   return (
-    <nav aria-label="Catalog" className="flex gap-1.5">
+    <nav aria-label="Catalog" className="flex gap-1.5 lg:flex-col lg:gap-2">
       {TABS.map(({ id, icon: Icon }) => {
         const isActive = id === active;
         return (
@@ -32,13 +32,13 @@ export function NavigationTabs({ active, onChange }: NavigationTabsProps) {
             type="button"
             aria-current={isActive ? 'page' : undefined}
             onClick={() => onChange(id)}
-            className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-[10px] px-4 text-[13px] font-medium transition ${
+            className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-4 text-[13px] font-medium transition lg:h-auto lg:min-h-[76px] lg:flex-col lg:justify-center lg:gap-2 lg:px-2 lg:py-3 ${
               isActive
-                ? 'bg-white text-app'
+                ? 'border border-accent/20 bg-accent/[0.10] text-accent shadow-[0_4px_18px_rgba(97,229,255,0.10)]'
                 : 'border border-transparent text-white/60 hover:bg-hover hover:text-white'
             }`}
           >
-            <Icon className="h-4 w-4" aria-hidden />
+            <Icon className="h-5 w-5" aria-hidden />
             {t.nav[id]}
           </button>
         );

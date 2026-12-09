@@ -31,8 +31,8 @@ export function MediaCard({ title, imageUrl, variant, subtitle, badge, onClick }
     <Wrapper
       {...(interactive ? { type: 'button' as const, onClick } : {})}
       title={title}
-      className={`group overflow-hidden rounded-[10px] border border-line bg-surface text-left transition ${
-        interactive ? 'cursor-pointer hover:border-white/15 hover:bg-hover' : ''
+      className={`group w-[148px] shrink-0 snap-start overflow-hidden rounded-[14px] border border-line bg-surface text-left transition duration-200 sm:w-[168px] ${
+        interactive ? 'cursor-pointer hover:-translate-y-1 hover:border-accent/35 hover:bg-hover hover:shadow-[0_12px_32px_rgba(0,0,0,0.28)]' : ''
       }`}
     >
       <div

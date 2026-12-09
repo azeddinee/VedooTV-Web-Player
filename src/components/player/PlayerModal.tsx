@@ -218,7 +218,7 @@ function ModalSurface(): ReactNode {
             <button
               type="button"
               onClick={goNextEpisode}
-              className="ml-auto inline-flex items-center gap-2 rounded-[10px] bg-white px-3 py-1.5 text-xs font-semibold text-app transition hover:bg-white/90"
+              className="ml-auto inline-flex items-center gap-2 rounded-[10px] bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition hover:bg-accent/90"
             >
               {t.playback.nextEpisode}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />

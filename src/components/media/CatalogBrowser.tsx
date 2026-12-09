@@ -97,6 +97,7 @@ export function CatalogBrowser({
   const streamsEntry = useCatalogStore((state) =>
     activeId === null ? undefined : state.streams[`${type}:${activeId}`],
   );
+  const activeCategoryName = categories.data?.find((category) => category.id === activeId)?.name ?? t.nav[type];
 
   // Fetch the full catalog once per session when search activates.
   useEffect(() => {
@@ -164,7 +165,7 @@ export function CatalogBrowser({
           onChange={(event) => setRawQuery(event.target.value)}
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
-          className="w-full rounded-[10px] border border-line bg-surface py-2.5 pl-9 pr-9 text-[13px] text-white placeholder:text-white/30 outline-none transition focus:border-white/20 focus:ring-2 focus:ring-white/10"
+          className="w-full rounded-xl border border-line bg-surface py-2.5 pl-9 pr-9 text-[13px] text-white placeholder:text-white/30 outline-none transition focus:border-accent/50 focus:ring-2 focus:ring-accent/15"
         />
         {rawQuery.length > 0 && (
           <button
@@ -178,12 +179,23 @@ export function CatalogBrowser({
         )}
       </div>
 
-      <div className="flex flex-col gap-8 lg:flex-row">
+      <div className="flex flex-col gap-5">
         <CategoryRail
           type={type}
           connectionId={connectionId}
           onSelectCategory={handleSelectCategory}
         />
+
+        {!isSearchMode && (
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold tracking-tight text-white">{activeCategoryName}</h2>
+            {streamsEntry?.status === 'success' && streamsEntry.data !== null && (
+              <span className="text-[11px] text-white/40">
+                {interpolate(t.catalog.resultsCount, { count: streamsEntry.data.length })}
+              </span>
+            )}
+          </div>
+        )}
 
         <section className="min-w-0 flex-1" aria-live="polite">
           {isSearchMode ? (
@@ -208,7 +220,7 @@ export function CatalogBrowser({
                       {interpolate(t.catalog.resultsCount, { count: totalMatches })}
                       {totalMatches > MAX_SEARCH_RESULTS ? ` · ${t.catalog.truncatedNote}` : ''}
                     </p>
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+                    <div className="scroll-slim flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 sm:gap-4">
                       {visibleResults.map((item) => {
                         const { key, ...cardProps } = cardPropsFor(
                           item,
@@ -237,7 +249,7 @@ export function CatalogBrowser({
                 (streamsEntry.data.length === 0 ? (
                   <EmptyState />
                 ) : (
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+                  <div className="scroll-slim flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 sm:gap-4">
                     {streamsEntry.data.map((item) => {
                       const { key, ...cardProps } = cardPropsFor(
                         item,

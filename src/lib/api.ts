@@ -96,13 +96,15 @@ async function requestJson<T>(path: string, init: RequestInit, signal?: AbortSig
 
   if (!response.ok) {
     let code: ApiErrorCode = 'UNKNOWN';
+    let message = `Request failed with HTTP ${response.status}.`;
     try {
       const envelope = errorEnvelopeSchema.parse(JSON.parse(text));
       code = toErrorCode(envelope.error.code);
+      message = envelope.error.message;
     } catch {
       // Keep UNKNOWN when the body is not the expected envelope.
     }
-    throw new ApiError(code, `Request failed with HTTP ${response.status}.`);
+    throw new ApiError(code, message);
   }
 
   try {
@@ -121,6 +123,15 @@ export async function postConnection(credentials: ConnectionCredentials): Promis
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(credentials),
+  });
+  return connectResponseSchema.parse(raw);
+}
+
+/** Creates a server-side player session from the signed-in VedooTV account. */
+export async function postVedooTVConnection(): Promise<ConnectResult> {
+  const raw = await requestJson<unknown>('/vedootv/connect', {
+    method: 'POST',
+    credentials: 'include',
   });
   return connectResponseSchema.parse(raw);
 }

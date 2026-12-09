@@ -8,8 +8,8 @@
   --color-line-strong: rgb(255 255 255 / 16%);
   --color-hover: rgb(255 255 255 / 9%);
   --color-pressed: rgb(255 255 255 / 14%);
-  --color-accent: #ffffff;
-  --color-accent-fg: #0a0c10;
+  --color-accent: #61e5ff;
+  --color-accent-fg: #071116;
   --color-muted: rgb(255 255 255 / 56%);
   --color-subtle: rgb(255 255 255 / 46%);
 }
@@ -42,7 +42,7 @@ html::-webkit-scrollbar-thumb:hover {
 
 body {
   margin: 0;
-  background-color: var(--color-app);
+  background: radial-gradient(ellipse at 50% -20%, rgb(24 65 78 / 22%), transparent 48%), var(--color-app);
   color: #f4f4f5;
   font-family:
     ui-sans-serif,
@@ -61,11 +61,11 @@ body {
 }
 
 ::selection {
-  background: rgb(255 255 255 / 14%);
+  background: rgb(97 229 255 / 24%);
 }
 
 :focus-visible {
-  outline: 2px solid rgb(255 255 255 / 80%);
+  outline: 2px solid #61e5ff;
   outline-offset: 2px;
 }
 

@@ -7,7 +7,8 @@ import { catalogTypeSchema } from '../schemas/catalog';
 export function requireSession(request: FastifyRequest): StoredSession {
   const sessionId = readConnectionIdHeader(request.headers['x-connection-id']);
   const session = sessionId === null ? undefined : sessionStore.get(sessionId);
-  if (!session) {
+  if (!session || (session.expiresAt !== null && session.expiresAt.getTime() <= Date.now())) {
+    if (session) sessionStore.delete(session.id);
     throw sessionNotFoundError();
   }
   return session;

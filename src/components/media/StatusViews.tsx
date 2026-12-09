@@ -9,11 +9,11 @@ export function GridSkeleton({
   variant?: 'poster' | 'channel';
 }) {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+    <div className="scroll-slim flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 sm:gap-4">
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}
-          className="animate-pulse overflow-hidden rounded-[10px] border border-line bg-surface"
+          className="w-[148px] shrink-0 snap-start animate-pulse overflow-hidden rounded-[14px] border border-line bg-surface sm:w-[168px]"
         >
           <div
             className={`w-full bg-surface-raised ${variant === 'channel' ? 'aspect-video' : 'aspect-[2/3]'}`}
@@ -30,7 +30,7 @@ export function GridSkeleton({
 
 export function RailSkeleton({ count = 10 }: { count?: number }) {
   return (
-    <div className="flex flex-row gap-1.5 lg:flex-col">
+    <div className="flex flex-row gap-2">
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}

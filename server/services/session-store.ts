@@ -38,6 +38,8 @@ export interface StoredSession {
   readonly streamFormat: StreamFormat;
   readonly serverInfo: ServerInfoSnapshot | null;
   readonly createdAt: Date;
+  /** Optional account/subscription expiry enforced on every API request. */
+  readonly expiresAt: Date | null;
   /** Session-scoped catalog cache; discarded when the session is deleted. */
   readonly catalog: CatalogCache;
 }
@@ -54,6 +56,7 @@ class SessionStore {
     client: XtreamClient,
     streamFormat: StreamFormat,
     serverInfo: ServerInfoSnapshot | null,
+    expiresAt: Date | null = null,
   ): StoredSession {
     const session: StoredSession = {
       id: randomUUID(),
@@ -61,6 +64,7 @@ class SessionStore {
       streamFormat,
       serverInfo,
       createdAt: new Date(),
+      expiresAt,
       catalog: createCatalogCache(),
     };
     this.sessions.set(session.id, session);

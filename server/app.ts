@@ -6,6 +6,7 @@ import { playlistRoutes } from './routes/playlists';
 import { playbackRoutes } from './routes/playback';
 import { playlistExportRoutes } from './routes/playlist-export';
 import { healthRoutes } from './routes/health';
+import { vedootvRoutes } from './routes/vedootv';
 import { isAppError, isAbortLikeError } from './xtream/errors';
 
 export type AppOptions = RouteOptions;
@@ -17,6 +18,10 @@ export function buildApp(options: AppOptions) {
   void app.register(cors, { origin: true });
 
   void app.register(healthRoutes);
+  void app.register(vedootvRoutes, {
+    allowPrivateHosts: options.allowPrivateHosts,
+    allowInsecureTls: options.allowInsecureTls,
+  });
   void app.register(connectionRoutes, {
     allowPrivateHosts: options.allowPrivateHosts,
     allowInsecureTls: options.allowInsecureTls,
