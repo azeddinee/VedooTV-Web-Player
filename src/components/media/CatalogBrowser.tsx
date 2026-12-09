@@ -79,12 +79,12 @@ export function CatalogBrowser({ type, variant, connectionId, onSelectSeries, on
   });
 
   return <div className="space-y-5">
-    <CategoryRail type={type} connectionId={connectionId} />
     <div className="relative max-w-[520px]">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" aria-hidden />
       <input type="text" enterKeyHint="search" autoComplete="off" value={rawQuery} onChange={(event) => setRawQuery(event.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder} className="w-full rounded-xl border border-line bg-surface py-2.5 pl-9 pr-9 text-[13px] text-white placeholder:text-white/30 outline-none transition focus:border-accent/50 focus:ring-2 focus:ring-accent/15" />
       {rawQuery.length > 0 && <button type="button" aria-label={t.catalog.clearSearch} onClick={() => setRawQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/40 transition hover:bg-hover hover:text-white"><X className="h-4 w-4" /></button>}
     </div>
+    <CategoryRail type={type} connectionId={connectionId} />
     <section className="min-w-0 flex-1" aria-live="polite">
       {(categoryEntry === undefined || categoryEntry.status === 'idle' || categoryEntry.status === 'loading') && <GridSkeleton variant={variant} />}
       {categoryEntry?.status === 'error' && <ErrorState onRetry={() => activeCategoryId && void ensureStreams(type, activeCategoryId)} />}
